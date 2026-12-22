@@ -1,0 +1,28 @@
+{
+  "language_model": {
+    "assetId": "language_model",
+    "url": "models/language-model.glb",
+    "bytes": 3042072,
+    "unit": "m",
+    "up": "+Y",
+    "front": "+Z",
+    "size": [
+      6.212,
+      8.698,
+      3.692
+    ]
+  },
+  "attention": {
+    "assetId": "attention",
+    "url": "models/attention.glb",
+    "bytes": 478696,
+    "unit": "m",
+    "up": "+Y",
+    "front": "+Z",
+    "size": [
+      6.212,
+      1.38,
+      3.692
+    ]
+  }
+}

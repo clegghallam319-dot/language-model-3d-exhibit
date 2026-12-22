@@ -1,0 +1,5 @@
+export { default as InteractionView } from './InteractionView.vue'
+export { default as lesson } from '../data/demo/lesson.json'
+export { default as tokenAsset } from '../data/demo/assets.json'
+export { createInteraction, steps, highlightRange, splitQuestion } from '../state/interaction.js'
+export { validateLesson } from '../state/lesson.js'

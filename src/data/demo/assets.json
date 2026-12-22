@@ -1,0 +1,16 @@
+{
+  "assetId": "token_card",
+  "url": "models/token-card.glb",
+  "origin": "底面中心",
+  "up": "+Y",
+  "front": "+Z",
+  "unit": "m",
+  "size": [2.7, 0.48, 1.8],
+  "source": "tools/make-reference-model.mjs",
+  "parts": {
+    "body": "冰蓝圆角底托",
+    "rim": "蓝色夹层",
+    "face": "可切换选中材质的釉白卡面",
+    "contact-1…6": "底沿六枚刻度"
+  }
+}

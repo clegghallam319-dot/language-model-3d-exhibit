@@ -1,0 +1,2710 @@
+[
+  {
+    "assetId": "language_model",
+    "url": "models/language-model.glb",
+    "bytes": 3042072,
+    "unit": "m",
+    "up": "+Y",
+    "front": "+Z",
+    "size": [
+      6.212,
+      8.698,
+      3.692
+    ],
+    "triangles": 114338,
+    "nodeCount": 381,
+    "sha256": "228eb4911e696c61604f55348a4a12601b1cbfbab8dfb66c8f1a9fbbe1dae1ca",
+    "parts": [
+      {
+        "id": 0,
+        "name": "language_model",
+        "parent": null,
+        "triangles": 0
+      },
+      {
+        "id": 1,
+        "name": "input",
+        "parent": 0,
+        "triangles": 0
+      },
+      {
+        "id": 2,
+        "name": "input_base",
+        "parent": 1,
+        "triangles": 0
+      },
+      {
+        "id": 3,
+        "name": "input_base_titanium",
+        "parent": 2,
+        "triangles": 572
+      },
+      {
+        "id": 4,
+        "name": "input_base_cobalt",
+        "parent": 2,
+        "triangles": 740
+      },
+      {
+        "id": 5,
+        "name": "input_base_mirror",
+        "parent": 2,
+        "triangles": 524
+      },
+      {
+        "id": 6,
+        "name": "input_base_porcelain",
+        "parent": 2,
+        "triangles": 524
+      },
+      {
+        "id": 7,
+        "name": "input_base_amber",
+        "parent": 2,
+        "triangles": 36
+      },
+      {
+        "id": 8,
+        "name": "input_base_indigo",
+        "parent": 2,
+        "triangles": 48
+      },
+      {
+        "id": 9,
+        "name": "input_base_signal",
+        "parent": 2,
+        "triangles": 60
+      },
+      {
+        "id": 10,
+        "name": "input_base_azure",
+        "parent": 2,
+        "triangles": 204
+      },
+      {
+        "id": 11,
+        "name": "input_surface",
+        "parent": 1,
+        "triangles": 0
+      },
+      {
+        "id": 12,
+        "name": "input_surface_clear_lens",
+        "parent": 11,
+        "triangles": 524
+      },
+      {
+        "id": 13,
+        "name": "input_surface_mirror",
+        "parent": 11,
+        "triangles": 1036
+      },
+      {
+        "id": 14,
+        "name": "input_surface_ice",
+        "parent": 11,
+        "triangles": 524
+      },
+      {
+        "id": 15,
+        "name": "input_surface_cobalt",
+        "parent": 11,
+        "triangles": 120
+      },
+      {
+        "id": 16,
+        "name": "input_surface_titanium",
+        "parent": 11,
+        "triangles": 768
+      },
+      {
+        "id": 17,
+        "name": "input_symbols",
+        "parent": 1,
+        "triangles": 0
+      },
+      {
+        "id": 18,
+        "name": "token-00",
+        "parent": 17,
+        "triangles": 0
+      },
+      {
+        "id": 19,
+        "name": "key_foot_0",
+        "parent": 18,
+        "triangles": 332
+      },
+      {
+        "id": 20,
+        "name": "key_0",
+        "parent": 18,
+        "triangles": 332
+      },
+      {
+        "id": 21,
+        "name": "inlay",
+        "parent": 18,
+        "triangles": 12
+      },
+      {
+        "id": 22,
+        "name": "token-01",
+        "parent": 17,
+        "triangles": 0
+      },
+      {
+        "id": 23,
+        "name": "key_foot_1",
+        "parent": 22,
+        "triangles": 332
+      },
+      {
+        "id": 24,
+        "name": "key_1",
+        "parent": 22,
+        "triangles": 332
+      },
+      {
+        "id": 25,
+        "name": "inlay",
+        "parent": 22,
+        "triangles": 12
+      },
+      {
+        "id": 26,
+        "name": "token-02",
+        "parent": 17,
+        "triangles": 0
+      },
+      {
+        "id": 27,
+        "name": "key_foot_2",
+        "parent": 26,
+        "triangles": 332
+      },
+      {
+        "id": 28,
+        "name": "key_2",
+        "parent": 26,
+        "triangles": 332
+      },
+      {
+        "id": 29,
+        "name": "inlay",
+        "parent": 26,
+        "triangles": 12
+      },
+      {
+        "id": 30,
+        "name": "token-03",
+        "parent": 17,
+        "triangles": 0
+      },
+      {
+        "id": 31,
+        "name": "key_foot_3",
+        "parent": 30,
+        "triangles": 332
+      },
+      {
+        "id": 32,
+        "name": "key_3",
+        "parent": 30,
+        "triangles": 332
+      },
+      {
+        "id": 33,
+        "name": "inlay",
+        "parent": 30,
+        "triangles": 12
+      },
+      {
+        "id": 34,
+        "name": "token-04",
+        "parent": 17,
+        "triangles": 0
+      },
+      {
+        "id": 35,
+        "name": "key_foot_4",
+        "parent": 34,
+        "triangles": 332
+      },
+      {
+        "id": 36,
+        "name": "key_4",
+        "parent": 34,
+        "triangles": 332
+      },
+      {
+        "id": 37,
+        "name": "inlay",
+        "parent": 34,
+        "triangles": 12
+      },
+      {
+        "id": 38,
+        "name": "token-05",
+        "parent": 17,
+        "triangles": 0
+      },
+      {
+        "id": 39,
+        "name": "key_foot_5",
+        "parent": 38,
+        "triangles": 332
+      },
+      {
+        "id": 40,
+        "name": "key_5",
+        "parent": 38,
+        "triangles": 332
+      },
+      {
+        "id": 41,
+        "name": "inlay",
+        "parent": 38,
+        "triangles": 12
+      },
+      {
+        "id": 42,
+        "name": "token-06",
+        "parent": 17,
+        "triangles": 0
+      },
+      {
+        "id": 43,
+        "name": "key_foot_6",
+        "parent": 42,
+        "triangles": 332
+      },
+      {
+        "id": 44,
+        "name": "key_6",
+        "parent": 42,
+        "triangles": 332
+      },
+      {
+        "id": 45,
+        "name": "inlay",
+        "parent": 42,
+        "triangles": 12
+      },
+      {
+        "id": 46,
+        "name": "token-07",
+        "parent": 17,
+        "triangles": 0
+      },
+      {
+        "id": 47,
+        "name": "key_foot_7",
+        "parent": 46,
+        "triangles": 332
+      },
+      {
+        "id": 48,
+        "name": "key_7",
+        "parent": 46,
+        "triangles": 332
+      },
+      {
+        "id": 49,
+        "name": "inlay",
+        "parent": 46,
+        "triangles": 12
+      },
+      {
+        "id": 50,
+        "name": "token-08",
+        "parent": 17,
+        "triangles": 0
+      },
+      {
+        "id": 51,
+        "name": "key_foot_8",
+        "parent": 50,
+        "triangles": 332
+      },
+      {
+        "id": 52,
+        "name": "key_8",
+        "parent": 50,
+        "triangles": 332
+      },
+      {
+        "id": 53,
+        "name": "inlay",
+        "parent": 50,
+        "triangles": 12
+      },
+      {
+        "id": 54,
+        "name": "token-09",
+        "parent": 17,
+        "triangles": 0
+      },
+      {
+        "id": 55,
+        "name": "key_foot_9",
+        "parent": 54,
+        "triangles": 332
+      },
+      {
+        "id": 56,
+        "name": "key_9",
+        "parent": 54,
+        "triangles": 332
+      },
+      {
+        "id": 57,
+        "name": "inlay",
+        "parent": 54,
+        "triangles": 12
+      },
+      {
+        "id": 58,
+        "name": "token-10",
+        "parent": 17,
+        "triangles": 0
+      },
+      {
+        "id": 59,
+        "name": "key_foot_10",
+        "parent": 58,
+        "triangles": 332
+      },
+      {
+        "id": 60,
+        "name": "key_10",
+        "parent": 58,
+        "triangles": 332
+      },
+      {
+        "id": 61,
+        "name": "inlay",
+        "parent": 58,
+        "triangles": 12
+      },
+      {
+        "id": 62,
+        "name": "token-11",
+        "parent": 17,
+        "triangles": 0
+      },
+      {
+        "id": 63,
+        "name": "key_foot_11",
+        "parent": 62,
+        "triangles": 332
+      },
+      {
+        "id": 64,
+        "name": "key_11",
+        "parent": 62,
+        "triangles": 332
+      },
+      {
+        "id": 65,
+        "name": "inlay",
+        "parent": 62,
+        "triangles": 12
+      },
+      {
+        "id": 66,
+        "name": "token-12",
+        "parent": 17,
+        "triangles": 0
+      },
+      {
+        "id": 67,
+        "name": "key_foot_12",
+        "parent": 66,
+        "triangles": 332
+      },
+      {
+        "id": 68,
+        "name": "key_12",
+        "parent": 66,
+        "triangles": 332
+      },
+      {
+        "id": 69,
+        "name": "inlay",
+        "parent": 66,
+        "triangles": 12
+      },
+      {
+        "id": 70,
+        "name": "embedding",
+        "parent": 0,
+        "triangles": 0
+      },
+      {
+        "id": 71,
+        "name": "embedding_base",
+        "parent": 70,
+        "triangles": 0
+      },
+      {
+        "id": 72,
+        "name": "embedding_base_titanium",
+        "parent": 71,
+        "triangles": 572
+      },
+      {
+        "id": 73,
+        "name": "embedding_base_azure",
+        "parent": 71,
+        "triangles": 944
+      },
+      {
+        "id": 74,
+        "name": "embedding_base_mirror",
+        "parent": 71,
+        "triangles": 524
+      },
+      {
+        "id": 75,
+        "name": "embedding_base_ice",
+        "parent": 71,
+        "triangles": 524
+      },
+      {
+        "id": 76,
+        "name": "embedding_base_amber",
+        "parent": 71,
+        "triangles": 36
+      },
+      {
+        "id": 77,
+        "name": "embedding_base_indigo",
+        "parent": 71,
+        "triangles": 48
+      },
+      {
+        "id": 78,
+        "name": "embedding_base_signal",
+        "parent": 71,
+        "triangles": 60
+      },
+      {
+        "id": 79,
+        "name": "embedding_surface",
+        "parent": 70,
+        "triangles": 0
+      },
+      {
+        "id": 80,
+        "name": "embedding_surface_clear_lens",
+        "parent": 79,
+        "triangles": 524
+      },
+      {
+        "id": 81,
+        "name": "embedding_surface_mirror",
+        "parent": 79,
+        "triangles": 1036
+      },
+      {
+        "id": 82,
+        "name": "embedding_surface_porcelain",
+        "parent": 79,
+        "triangles": 524
+      },
+      {
+        "id": 83,
+        "name": "embedding_surface_cobalt",
+        "parent": 79,
+        "triangles": 120
+      },
+      {
+        "id": 84,
+        "name": "embedding_surface_titanium",
+        "parent": 79,
+        "triangles": 768
+      },
+      {
+        "id": 85,
+        "name": "embedding_symbols",
+        "parent": 70,
+        "triangles": 0
+      },
+      {
+        "id": 86,
+        "name": "zero_plane",
+        "parent": 85,
+        "triangles": 0
+      },
+      {
+        "id": 87,
+        "name": "zero_plane_lens",
+        "parent": 86,
+        "triangles": 524
+      },
+      {
+        "id": 88,
+        "name": "zero_plane_light",
+        "parent": 86,
+        "triangles": 156
+      },
+      {
+        "id": 89,
+        "name": "row_0",
+        "parent": 85,
+        "triangles": 0
+      },
+      {
+        "id": 90,
+        "name": "entry_0_0",
+        "parent": 89,
+        "triangles": 332
+      },
+      {
+        "id": 91,
+        "name": "entry_0_1",
+        "parent": 89,
+        "triangles": 332
+      },
+      {
+        "id": 92,
+        "name": "entry_0_2",
+        "parent": 89,
+        "triangles": 332
+      },
+      {
+        "id": 93,
+        "name": "entry_0_3",
+        "parent": 89,
+        "triangles": 332
+      },
+      {
+        "id": 94,
+        "name": "row_1",
+        "parent": 85,
+        "triangles": 0
+      },
+      {
+        "id": 95,
+        "name": "entry_1_0",
+        "parent": 94,
+        "triangles": 332
+      },
+      {
+        "id": 96,
+        "name": "entry_1_1",
+        "parent": 94,
+        "triangles": 332
+      },
+      {
+        "id": 97,
+        "name": "entry_1_2",
+        "parent": 94,
+        "triangles": 332
+      },
+      {
+        "id": 98,
+        "name": "entry_1_3",
+        "parent": 94,
+        "triangles": 332
+      },
+      {
+        "id": 99,
+        "name": "row_2",
+        "parent": 85,
+        "triangles": 0
+      },
+      {
+        "id": 100,
+        "name": "entry_2_0",
+        "parent": 99,
+        "triangles": 332
+      },
+      {
+        "id": 101,
+        "name": "entry_2_1",
+        "parent": 99,
+        "triangles": 332
+      },
+      {
+        "id": 102,
+        "name": "entry_2_2",
+        "parent": 99,
+        "triangles": 332
+      },
+      {
+        "id": 103,
+        "name": "entry_2_3",
+        "parent": 99,
+        "triangles": 332
+      },
+      {
+        "id": 104,
+        "name": "row_3",
+        "parent": 85,
+        "triangles": 0
+      },
+      {
+        "id": 105,
+        "name": "entry_3_0",
+        "parent": 104,
+        "triangles": 332
+      },
+      {
+        "id": 106,
+        "name": "entry_3_1",
+        "parent": 104,
+        "triangles": 332
+      },
+      {
+        "id": 107,
+        "name": "entry_3_2",
+        "parent": 104,
+        "triangles": 332
+      },
+      {
+        "id": 108,
+        "name": "entry_3_3",
+        "parent": 104,
+        "triangles": 332
+      },
+      {
+        "id": 109,
+        "name": "row_4",
+        "parent": 85,
+        "triangles": 0
+      },
+      {
+        "id": 110,
+        "name": "entry_4_0",
+        "parent": 109,
+        "triangles": 332
+      },
+      {
+        "id": 111,
+        "name": "entry_4_1",
+        "parent": 109,
+        "triangles": 332
+      },
+      {
+        "id": 112,
+        "name": "entry_4_2",
+        "parent": 109,
+        "triangles": 332
+      },
+      {
+        "id": 113,
+        "name": "entry_4_3",
+        "parent": 109,
+        "triangles": 332
+      },
+      {
+        "id": 114,
+        "name": "row_5",
+        "parent": 85,
+        "triangles": 0
+      },
+      {
+        "id": 115,
+        "name": "entry_5_0",
+        "parent": 114,
+        "triangles": 332
+      },
+      {
+        "id": 116,
+        "name": "entry_5_1",
+        "parent": 114,
+        "triangles": 332
+      },
+      {
+        "id": 117,
+        "name": "entry_5_2",
+        "parent": 114,
+        "triangles": 332
+      },
+      {
+        "id": 118,
+        "name": "entry_5_3",
+        "parent": 114,
+        "triangles": 332
+      },
+      {
+        "id": 119,
+        "name": "row_6",
+        "parent": 85,
+        "triangles": 0
+      },
+      {
+        "id": 120,
+        "name": "entry_6_0",
+        "parent": 119,
+        "triangles": 332
+      },
+      {
+        "id": 121,
+        "name": "entry_6_1",
+        "parent": 119,
+        "triangles": 332
+      },
+      {
+        "id": 122,
+        "name": "entry_6_2",
+        "parent": 119,
+        "triangles": 332
+      },
+      {
+        "id": 123,
+        "name": "entry_6_3",
+        "parent": 119,
+        "triangles": 332
+      },
+      {
+        "id": 124,
+        "name": "row_7",
+        "parent": 85,
+        "triangles": 0
+      },
+      {
+        "id": 125,
+        "name": "entry_7_0",
+        "parent": 124,
+        "triangles": 332
+      },
+      {
+        "id": 126,
+        "name": "entry_7_1",
+        "parent": 124,
+        "triangles": 332
+      },
+      {
+        "id": 127,
+        "name": "entry_7_2",
+        "parent": 124,
+        "triangles": 332
+      },
+      {
+        "id": 128,
+        "name": "entry_7_3",
+        "parent": 124,
+        "triangles": 332
+      },
+      {
+        "id": 129,
+        "name": "row_8",
+        "parent": 85,
+        "triangles": 0
+      },
+      {
+        "id": 130,
+        "name": "entry_8_0",
+        "parent": 129,
+        "triangles": 332
+      },
+      {
+        "id": 131,
+        "name": "entry_8_1",
+        "parent": 129,
+        "triangles": 332
+      },
+      {
+        "id": 132,
+        "name": "entry_8_2",
+        "parent": 129,
+        "triangles": 332
+      },
+      {
+        "id": 133,
+        "name": "entry_8_3",
+        "parent": 129,
+        "triangles": 332
+      },
+      {
+        "id": 134,
+        "name": "row_9",
+        "parent": 85,
+        "triangles": 0
+      },
+      {
+        "id": 135,
+        "name": "entry_9_0",
+        "parent": 134,
+        "triangles": 332
+      },
+      {
+        "id": 136,
+        "name": "entry_9_1",
+        "parent": 134,
+        "triangles": 332
+      },
+      {
+        "id": 137,
+        "name": "entry_9_2",
+        "parent": 134,
+        "triangles": 332
+      },
+      {
+        "id": 138,
+        "name": "entry_9_3",
+        "parent": 134,
+        "triangles": 332
+      },
+      {
+        "id": 139,
+        "name": "row_10",
+        "parent": 85,
+        "triangles": 0
+      },
+      {
+        "id": 140,
+        "name": "entry_10_0",
+        "parent": 139,
+        "triangles": 332
+      },
+      {
+        "id": 141,
+        "name": "entry_10_1",
+        "parent": 139,
+        "triangles": 332
+      },
+      {
+        "id": 142,
+        "name": "entry_10_2",
+        "parent": 139,
+        "triangles": 332
+      },
+      {
+        "id": 143,
+        "name": "entry_10_3",
+        "parent": 139,
+        "triangles": 332
+      },
+      {
+        "id": 144,
+        "name": "row_11",
+        "parent": 85,
+        "triangles": 0
+      },
+      {
+        "id": 145,
+        "name": "entry_11_0",
+        "parent": 144,
+        "triangles": 332
+      },
+      {
+        "id": 146,
+        "name": "entry_11_1",
+        "parent": 144,
+        "triangles": 332
+      },
+      {
+        "id": 147,
+        "name": "entry_11_2",
+        "parent": 144,
+        "triangles": 332
+      },
+      {
+        "id": 148,
+        "name": "entry_11_3",
+        "parent": 144,
+        "triangles": 332
+      },
+      {
+        "id": 149,
+        "name": "row_12",
+        "parent": 85,
+        "triangles": 0
+      },
+      {
+        "id": 150,
+        "name": "entry_12_0",
+        "parent": 149,
+        "triangles": 332
+      },
+      {
+        "id": 151,
+        "name": "entry_12_1",
+        "parent": 149,
+        "triangles": 332
+      },
+      {
+        "id": 152,
+        "name": "entry_12_2",
+        "parent": 149,
+        "triangles": 332
+      },
+      {
+        "id": 153,
+        "name": "entry_12_3",
+        "parent": 149,
+        "triangles": 332
+      },
+      {
+        "id": 154,
+        "name": "attention",
+        "parent": 0,
+        "triangles": 0
+      },
+      {
+        "id": 155,
+        "name": "attention_base",
+        "parent": 154,
+        "triangles": 0
+      },
+      {
+        "id": 156,
+        "name": "attention_base_indigo",
+        "parent": 155,
+        "triangles": 1096
+      },
+      {
+        "id": 157,
+        "name": "attention_base_signal",
+        "parent": 155,
+        "triangles": 800
+      },
+      {
+        "id": 158,
+        "name": "attention_base_cobalt",
+        "parent": 155,
+        "triangles": 524
+      },
+      {
+        "id": 159,
+        "name": "attention_base_amber",
+        "parent": 155,
+        "triangles": 36
+      },
+      {
+        "id": 160,
+        "name": "attention_base_azure",
+        "parent": 155,
+        "triangles": 252
+      },
+      {
+        "id": 161,
+        "name": "attention_surface",
+        "parent": 154,
+        "triangles": 0
+      },
+      {
+        "id": 162,
+        "name": "attention_surface_lens",
+        "parent": 161,
+        "triangles": 524
+      },
+      {
+        "id": 163,
+        "name": "attention_surface_signal",
+        "parent": 161,
+        "triangles": 1292
+      },
+      {
+        "id": 164,
+        "name": "attention_surface_cobalt",
+        "parent": 161,
+        "triangles": 524
+      },
+      {
+        "id": 165,
+        "name": "attention_surface_light",
+        "parent": 161,
+        "triangles": 632
+      },
+      {
+        "id": 166,
+        "name": "attention_symbols",
+        "parent": 154,
+        "triangles": 0
+      },
+      {
+        "id": 167,
+        "name": "segment-0",
+        "parent": 166,
+        "triangles": 0
+      },
+      {
+        "id": 168,
+        "name": "ring",
+        "parent": 167,
+        "triangles": 384
+      },
+      {
+        "id": 169,
+        "name": "disc",
+        "parent": 167,
+        "triangles": 128
+      },
+      {
+        "id": 170,
+        "name": "ring",
+        "parent": 167,
+        "triangles": 288
+      },
+      {
+        "id": 171,
+        "name": "disc",
+        "parent": 167,
+        "triangles": 128
+      },
+      {
+        "id": 172,
+        "name": "source_0",
+        "parent": 167,
+        "triangles": 520
+      },
+      {
+        "id": 173,
+        "name": "ring",
+        "parent": 167,
+        "triangles": 204
+      },
+      {
+        "id": 174,
+        "name": "segment-1",
+        "parent": 166,
+        "triangles": 0
+      },
+      {
+        "id": 175,
+        "name": "ring",
+        "parent": 174,
+        "triangles": 384
+      },
+      {
+        "id": 176,
+        "name": "disc",
+        "parent": 174,
+        "triangles": 128
+      },
+      {
+        "id": 177,
+        "name": "ring",
+        "parent": 174,
+        "triangles": 288
+      },
+      {
+        "id": 178,
+        "name": "disc",
+        "parent": 174,
+        "triangles": 128
+      },
+      {
+        "id": 179,
+        "name": "source_1",
+        "parent": 174,
+        "triangles": 520
+      },
+      {
+        "id": 180,
+        "name": "ring",
+        "parent": 174,
+        "triangles": 204
+      },
+      {
+        "id": 181,
+        "name": "segment-2",
+        "parent": 166,
+        "triangles": 0
+      },
+      {
+        "id": 182,
+        "name": "ring",
+        "parent": 181,
+        "triangles": 384
+      },
+      {
+        "id": 183,
+        "name": "disc",
+        "parent": 181,
+        "triangles": 128
+      },
+      {
+        "id": 184,
+        "name": "ring",
+        "parent": 181,
+        "triangles": 288
+      },
+      {
+        "id": 185,
+        "name": "disc",
+        "parent": 181,
+        "triangles": 128
+      },
+      {
+        "id": 186,
+        "name": "source_2",
+        "parent": 181,
+        "triangles": 520
+      },
+      {
+        "id": 187,
+        "name": "ring",
+        "parent": 181,
+        "triangles": 204
+      },
+      {
+        "id": 188,
+        "name": "segment-3",
+        "parent": 166,
+        "triangles": 0
+      },
+      {
+        "id": 189,
+        "name": "ring",
+        "parent": 188,
+        "triangles": 384
+      },
+      {
+        "id": 190,
+        "name": "disc",
+        "parent": 188,
+        "triangles": 128
+      },
+      {
+        "id": 191,
+        "name": "ring",
+        "parent": 188,
+        "triangles": 288
+      },
+      {
+        "id": 192,
+        "name": "disc",
+        "parent": 188,
+        "triangles": 128
+      },
+      {
+        "id": 193,
+        "name": "source_3",
+        "parent": 188,
+        "triangles": 520
+      },
+      {
+        "id": 194,
+        "name": "ring",
+        "parent": 188,
+        "triangles": 204
+      },
+      {
+        "id": 195,
+        "name": "query",
+        "parent": 166,
+        "triangles": 0
+      },
+      {
+        "id": 196,
+        "name": "query_indigo",
+        "parent": 195,
+        "triangles": 128
+      },
+      {
+        "id": 197,
+        "name": "query_signal",
+        "parent": 195,
+        "triangles": 1236
+      },
+      {
+        "id": 198,
+        "name": "query_light",
+        "parent": 195,
+        "triangles": 1356
+      },
+      {
+        "id": 199,
+        "name": "query_amber",
+        "parent": 195,
+        "triangles": 712
+      },
+      {
+        "id": 200,
+        "name": "query_azure",
+        "parent": 195,
+        "triangles": 612
+      },
+      {
+        "id": 201,
+        "name": "query_clear_lens",
+        "parent": 195,
+        "triangles": 520
+      },
+      {
+        "id": 202,
+        "name": "trace",
+        "parent": 166,
+        "triangles": 0
+      },
+      {
+        "id": 203,
+        "name": "trace_azure",
+        "parent": 202,
+        "triangles": 384
+      },
+      {
+        "id": 204,
+        "name": "trace_signal",
+        "parent": 202,
+        "triangles": 1024
+      },
+      {
+        "id": 205,
+        "name": "ffn",
+        "parent": 0,
+        "triangles": 0
+      },
+      {
+        "id": 206,
+        "name": "ffn_base",
+        "parent": 205,
+        "triangles": 0
+      },
+      {
+        "id": 207,
+        "name": "ffn_base_titanium",
+        "parent": 206,
+        "triangles": 572
+      },
+      {
+        "id": 208,
+        "name": "ffn_base_cobalt",
+        "parent": 206,
+        "triangles": 740
+      },
+      {
+        "id": 209,
+        "name": "ffn_base_mirror",
+        "parent": 206,
+        "triangles": 524
+      },
+      {
+        "id": 210,
+        "name": "ffn_base_ice",
+        "parent": 206,
+        "triangles": 524
+      },
+      {
+        "id": 211,
+        "name": "ffn_base_amber",
+        "parent": 206,
+        "triangles": 36
+      },
+      {
+        "id": 212,
+        "name": "ffn_base_indigo",
+        "parent": 206,
+        "triangles": 48
+      },
+      {
+        "id": 213,
+        "name": "ffn_base_signal",
+        "parent": 206,
+        "triangles": 60
+      },
+      {
+        "id": 214,
+        "name": "ffn_base_azure",
+        "parent": 206,
+        "triangles": 204
+      },
+      {
+        "id": 215,
+        "name": "ffn_surface",
+        "parent": 205,
+        "triangles": 0
+      },
+      {
+        "id": 216,
+        "name": "ffn_surface_clear_lens",
+        "parent": 215,
+        "triangles": 524
+      },
+      {
+        "id": 217,
+        "name": "ffn_surface_mirror",
+        "parent": 215,
+        "triangles": 1036
+      },
+      {
+        "id": 218,
+        "name": "ffn_surface_ice",
+        "parent": 215,
+        "triangles": 524
+      },
+      {
+        "id": 219,
+        "name": "ffn_surface_cobalt",
+        "parent": 215,
+        "triangles": 120
+      },
+      {
+        "id": 220,
+        "name": "ffn_surface_titanium",
+        "parent": 215,
+        "triangles": 768
+      },
+      {
+        "id": 221,
+        "name": "ffn_symbols",
+        "parent": 205,
+        "triangles": 0
+      },
+      {
+        "id": 222,
+        "name": "connections",
+        "parent": 221,
+        "triangles": 0
+      },
+      {
+        "id": 223,
+        "name": "connections_cobalt",
+        "parent": 222,
+        "triangles": 384
+      },
+      {
+        "id": 224,
+        "name": "connections_azure",
+        "parent": 222,
+        "triangles": 768
+      },
+      {
+        "id": 225,
+        "name": "connections_copper",
+        "parent": 222,
+        "triangles": 144
+      },
+      {
+        "id": 226,
+        "name": "stage_0",
+        "parent": 221,
+        "triangles": 0
+      },
+      {
+        "id": 227,
+        "name": "value_0_0",
+        "parent": 226,
+        "triangles": 0
+      },
+      {
+        "id": 228,
+        "name": "disc",
+        "parent": 227,
+        "triangles": 128
+      },
+      {
+        "id": 229,
+        "name": "ring",
+        "parent": 227,
+        "triangles": 192
+      },
+      {
+        "id": 230,
+        "name": "disc",
+        "parent": 227,
+        "triangles": 128
+      },
+      {
+        "id": 231,
+        "name": "unit_0_0",
+        "parent": 227,
+        "triangles": 520
+      },
+      {
+        "id": 232,
+        "name": "value_0_1",
+        "parent": 226,
+        "triangles": 0
+      },
+      {
+        "id": 233,
+        "name": "disc",
+        "parent": 232,
+        "triangles": 128
+      },
+      {
+        "id": 234,
+        "name": "ring",
+        "parent": 232,
+        "triangles": 192
+      },
+      {
+        "id": 235,
+        "name": "disc",
+        "parent": 232,
+        "triangles": 128
+      },
+      {
+        "id": 236,
+        "name": "unit_0_1",
+        "parent": 232,
+        "triangles": 520
+      },
+      {
+        "id": 237,
+        "name": "value_0_2",
+        "parent": 226,
+        "triangles": 0
+      },
+      {
+        "id": 238,
+        "name": "disc",
+        "parent": 237,
+        "triangles": 128
+      },
+      {
+        "id": 239,
+        "name": "ring",
+        "parent": 237,
+        "triangles": 192
+      },
+      {
+        "id": 240,
+        "name": "disc",
+        "parent": 237,
+        "triangles": 128
+      },
+      {
+        "id": 241,
+        "name": "unit_0_2",
+        "parent": 237,
+        "triangles": 520
+      },
+      {
+        "id": 242,
+        "name": "value_0_3",
+        "parent": 226,
+        "triangles": 0
+      },
+      {
+        "id": 243,
+        "name": "disc",
+        "parent": 242,
+        "triangles": 128
+      },
+      {
+        "id": 244,
+        "name": "ring",
+        "parent": 242,
+        "triangles": 192
+      },
+      {
+        "id": 245,
+        "name": "disc",
+        "parent": 242,
+        "triangles": 128
+      },
+      {
+        "id": 246,
+        "name": "unit_0_3",
+        "parent": 242,
+        "triangles": 520
+      },
+      {
+        "id": 247,
+        "name": "stage_1",
+        "parent": 221,
+        "triangles": 0
+      },
+      {
+        "id": 248,
+        "name": "value_1_0",
+        "parent": 247,
+        "triangles": 0
+      },
+      {
+        "id": 249,
+        "name": "disc",
+        "parent": 248,
+        "triangles": 128
+      },
+      {
+        "id": 250,
+        "name": "ring",
+        "parent": 248,
+        "triangles": 192
+      },
+      {
+        "id": 251,
+        "name": "disc",
+        "parent": 248,
+        "triangles": 128
+      },
+      {
+        "id": 252,
+        "name": "unit_1_0",
+        "parent": 248,
+        "triangles": 520
+      },
+      {
+        "id": 253,
+        "name": "value_1_1",
+        "parent": 247,
+        "triangles": 0
+      },
+      {
+        "id": 254,
+        "name": "disc",
+        "parent": 253,
+        "triangles": 128
+      },
+      {
+        "id": 255,
+        "name": "ring",
+        "parent": 253,
+        "triangles": 192
+      },
+      {
+        "id": 256,
+        "name": "disc",
+        "parent": 253,
+        "triangles": 128
+      },
+      {
+        "id": 257,
+        "name": "unit_1_1",
+        "parent": 253,
+        "triangles": 520
+      },
+      {
+        "id": 258,
+        "name": "value_1_2",
+        "parent": 247,
+        "triangles": 0
+      },
+      {
+        "id": 259,
+        "name": "disc",
+        "parent": 258,
+        "triangles": 128
+      },
+      {
+        "id": 260,
+        "name": "ring",
+        "parent": 258,
+        "triangles": 192
+      },
+      {
+        "id": 261,
+        "name": "disc",
+        "parent": 258,
+        "triangles": 128
+      },
+      {
+        "id": 262,
+        "name": "unit_1_2",
+        "parent": 258,
+        "triangles": 520
+      },
+      {
+        "id": 263,
+        "name": "value_1_3",
+        "parent": 247,
+        "triangles": 0
+      },
+      {
+        "id": 264,
+        "name": "disc",
+        "parent": 263,
+        "triangles": 128
+      },
+      {
+        "id": 265,
+        "name": "ring",
+        "parent": 263,
+        "triangles": 192
+      },
+      {
+        "id": 266,
+        "name": "disc",
+        "parent": 263,
+        "triangles": 128
+      },
+      {
+        "id": 267,
+        "name": "unit_1_3",
+        "parent": 263,
+        "triangles": 520
+      },
+      {
+        "id": 268,
+        "name": "value_1_4",
+        "parent": 247,
+        "triangles": 0
+      },
+      {
+        "id": 269,
+        "name": "disc",
+        "parent": 268,
+        "triangles": 128
+      },
+      {
+        "id": 270,
+        "name": "ring",
+        "parent": 268,
+        "triangles": 192
+      },
+      {
+        "id": 271,
+        "name": "disc",
+        "parent": 268,
+        "triangles": 128
+      },
+      {
+        "id": 272,
+        "name": "unit_1_4",
+        "parent": 268,
+        "triangles": 520
+      },
+      {
+        "id": 273,
+        "name": "value_1_5",
+        "parent": 247,
+        "triangles": 0
+      },
+      {
+        "id": 274,
+        "name": "disc",
+        "parent": 273,
+        "triangles": 128
+      },
+      {
+        "id": 275,
+        "name": "ring",
+        "parent": 273,
+        "triangles": 192
+      },
+      {
+        "id": 276,
+        "name": "disc",
+        "parent": 273,
+        "triangles": 128
+      },
+      {
+        "id": 277,
+        "name": "unit_1_5",
+        "parent": 273,
+        "triangles": 520
+      },
+      {
+        "id": 278,
+        "name": "stage_2",
+        "parent": 221,
+        "triangles": 0
+      },
+      {
+        "id": 279,
+        "name": "value_2_0",
+        "parent": 278,
+        "triangles": 0
+      },
+      {
+        "id": 280,
+        "name": "disc",
+        "parent": 279,
+        "triangles": 128
+      },
+      {
+        "id": 281,
+        "name": "ring",
+        "parent": 279,
+        "triangles": 192
+      },
+      {
+        "id": 282,
+        "name": "disc",
+        "parent": 279,
+        "triangles": 128
+      },
+      {
+        "id": 283,
+        "name": "unit_2_0",
+        "parent": 279,
+        "triangles": 520
+      },
+      {
+        "id": 284,
+        "name": "value_2_1",
+        "parent": 278,
+        "triangles": 0
+      },
+      {
+        "id": 285,
+        "name": "disc",
+        "parent": 284,
+        "triangles": 128
+      },
+      {
+        "id": 286,
+        "name": "ring",
+        "parent": 284,
+        "triangles": 192
+      },
+      {
+        "id": 287,
+        "name": "disc",
+        "parent": 284,
+        "triangles": 128
+      },
+      {
+        "id": 288,
+        "name": "unit_2_1",
+        "parent": 284,
+        "triangles": 520
+      },
+      {
+        "id": 289,
+        "name": "value_2_2",
+        "parent": 278,
+        "triangles": 0
+      },
+      {
+        "id": 290,
+        "name": "disc",
+        "parent": 289,
+        "triangles": 128
+      },
+      {
+        "id": 291,
+        "name": "ring",
+        "parent": 289,
+        "triangles": 192
+      },
+      {
+        "id": 292,
+        "name": "disc",
+        "parent": 289,
+        "triangles": 128
+      },
+      {
+        "id": 293,
+        "name": "unit_2_2",
+        "parent": 289,
+        "triangles": 520
+      },
+      {
+        "id": 294,
+        "name": "value_2_3",
+        "parent": 278,
+        "triangles": 0
+      },
+      {
+        "id": 295,
+        "name": "disc",
+        "parent": 294,
+        "triangles": 128
+      },
+      {
+        "id": 296,
+        "name": "ring",
+        "parent": 294,
+        "triangles": 192
+      },
+      {
+        "id": 297,
+        "name": "disc",
+        "parent": 294,
+        "triangles": 128
+      },
+      {
+        "id": 298,
+        "name": "unit_2_3",
+        "parent": 294,
+        "triangles": 520
+      },
+      {
+        "id": 299,
+        "name": "value_2_4",
+        "parent": 278,
+        "triangles": 0
+      },
+      {
+        "id": 300,
+        "name": "disc",
+        "parent": 299,
+        "triangles": 128
+      },
+      {
+        "id": 301,
+        "name": "ring",
+        "parent": 299,
+        "triangles": 192
+      },
+      {
+        "id": 302,
+        "name": "disc",
+        "parent": 299,
+        "triangles": 128
+      },
+      {
+        "id": 303,
+        "name": "unit_2_4",
+        "parent": 299,
+        "triangles": 520
+      },
+      {
+        "id": 304,
+        "name": "value_2_5",
+        "parent": 278,
+        "triangles": 0
+      },
+      {
+        "id": 305,
+        "name": "disc",
+        "parent": 304,
+        "triangles": 128
+      },
+      {
+        "id": 306,
+        "name": "ring",
+        "parent": 304,
+        "triangles": 192
+      },
+      {
+        "id": 307,
+        "name": "disc",
+        "parent": 304,
+        "triangles": 128
+      },
+      {
+        "id": 308,
+        "name": "unit_2_5",
+        "parent": 304,
+        "triangles": 520
+      },
+      {
+        "id": 309,
+        "name": "stage_3",
+        "parent": 221,
+        "triangles": 0
+      },
+      {
+        "id": 310,
+        "name": "value_3_0",
+        "parent": 309,
+        "triangles": 0
+      },
+      {
+        "id": 311,
+        "name": "disc",
+        "parent": 310,
+        "triangles": 128
+      },
+      {
+        "id": 312,
+        "name": "ring",
+        "parent": 310,
+        "triangles": 192
+      },
+      {
+        "id": 313,
+        "name": "disc",
+        "parent": 310,
+        "triangles": 128
+      },
+      {
+        "id": 314,
+        "name": "unit_3_0",
+        "parent": 310,
+        "triangles": 520
+      },
+      {
+        "id": 315,
+        "name": "value_3_1",
+        "parent": 309,
+        "triangles": 0
+      },
+      {
+        "id": 316,
+        "name": "disc",
+        "parent": 315,
+        "triangles": 128
+      },
+      {
+        "id": 317,
+        "name": "ring",
+        "parent": 315,
+        "triangles": 192
+      },
+      {
+        "id": 318,
+        "name": "disc",
+        "parent": 315,
+        "triangles": 128
+      },
+      {
+        "id": 319,
+        "name": "unit_3_1",
+        "parent": 315,
+        "triangles": 520
+      },
+      {
+        "id": 320,
+        "name": "value_3_2",
+        "parent": 309,
+        "triangles": 0
+      },
+      {
+        "id": 321,
+        "name": "disc",
+        "parent": 320,
+        "triangles": 128
+      },
+      {
+        "id": 322,
+        "name": "ring",
+        "parent": 320,
+        "triangles": 192
+      },
+      {
+        "id": 323,
+        "name": "disc",
+        "parent": 320,
+        "triangles": 128
+      },
+      {
+        "id": 324,
+        "name": "unit_3_2",
+        "parent": 320,
+        "triangles": 520
+      },
+      {
+        "id": 325,
+        "name": "value_3_3",
+        "parent": 309,
+        "triangles": 0
+      },
+      {
+        "id": 326,
+        "name": "disc",
+        "parent": 325,
+        "triangles": 128
+      },
+      {
+        "id": 327,
+        "name": "ring",
+        "parent": 325,
+        "triangles": 192
+      },
+      {
+        "id": 328,
+        "name": "disc",
+        "parent": 325,
+        "triangles": 128
+      },
+      {
+        "id": 329,
+        "name": "unit_3_3",
+        "parent": 325,
+        "triangles": 520
+      },
+      {
+        "id": 330,
+        "name": "output",
+        "parent": 0,
+        "triangles": 0
+      },
+      {
+        "id": 331,
+        "name": "output_base",
+        "parent": 330,
+        "triangles": 0
+      },
+      {
+        "id": 332,
+        "name": "output_base_titanium",
+        "parent": 331,
+        "triangles": 572
+      },
+      {
+        "id": 333,
+        "name": "output_base_azure",
+        "parent": 331,
+        "triangles": 944
+      },
+      {
+        "id": 334,
+        "name": "output_base_mirror",
+        "parent": 331,
+        "triangles": 524
+      },
+      {
+        "id": 335,
+        "name": "output_base_porcelain",
+        "parent": 331,
+        "triangles": 524
+      },
+      {
+        "id": 336,
+        "name": "output_base_amber",
+        "parent": 331,
+        "triangles": 36
+      },
+      {
+        "id": 337,
+        "name": "output_base_indigo",
+        "parent": 331,
+        "triangles": 48
+      },
+      {
+        "id": 338,
+        "name": "output_base_signal",
+        "parent": 331,
+        "triangles": 60
+      },
+      {
+        "id": 339,
+        "name": "output_surface",
+        "parent": 330,
+        "triangles": 0
+      },
+      {
+        "id": 340,
+        "name": "output_surface_clear_lens",
+        "parent": 339,
+        "triangles": 524
+      },
+      {
+        "id": 341,
+        "name": "output_surface_mirror",
+        "parent": 339,
+        "triangles": 1036
+      },
+      {
+        "id": 342,
+        "name": "output_surface_porcelain",
+        "parent": 339,
+        "triangles": 524
+      },
+      {
+        "id": 343,
+        "name": "output_surface_cobalt",
+        "parent": 339,
+        "triangles": 120
+      },
+      {
+        "id": 344,
+        "name": "output_surface_titanium",
+        "parent": 339,
+        "triangles": 768
+      },
+      {
+        "id": 345,
+        "name": "output_symbols",
+        "parent": 330,
+        "triangles": 0
+      },
+      {
+        "id": 346,
+        "name": "output_orbit",
+        "parent": 345,
+        "triangles": 0
+      },
+      {
+        "id": 347,
+        "name": "output_orbit_ice",
+        "parent": 346,
+        "triangles": 792
+      },
+      {
+        "id": 348,
+        "name": "output_orbit_porcelain",
+        "parent": 346,
+        "triangles": 128
+      },
+      {
+        "id": 349,
+        "name": "output_orbit_cobalt",
+        "parent": 346,
+        "triangles": 3208
+      },
+      {
+        "id": 350,
+        "name": "output_orbit_amber",
+        "parent": 346,
+        "triangles": 1184
+      },
+      {
+        "id": 351,
+        "name": "output_orbit_azure",
+        "parent": 346,
+        "triangles": 924
+      },
+      {
+        "id": 352,
+        "name": "output_orbit_titanium",
+        "parent": 346,
+        "triangles": 1020
+      },
+      {
+        "id": 353,
+        "name": "noodle_bowl",
+        "parent": 345,
+        "triangles": 0
+      },
+      {
+        "id": 354,
+        "name": "noodle_porcelain",
+        "parent": 353,
+        "triangles": 2576
+      },
+      {
+        "id": 355,
+        "name": "noodle_cobalt",
+        "parent": 353,
+        "triangles": 1056
+      },
+      {
+        "id": 356,
+        "name": "noodle_sky",
+        "parent": 353,
+        "triangles": 584
+      },
+      {
+        "id": 357,
+        "name": "noodle_broth",
+        "parent": 353,
+        "triangles": 336
+      },
+      {
+        "id": 358,
+        "name": "noodle_oil",
+        "parent": 353,
+        "triangles": 1344
+      },
+      {
+        "id": 359,
+        "name": "noodle_strands",
+        "parent": 353,
+        "triangles": 6090
+      },
+      {
+        "id": 360,
+        "name": "noodle_white",
+        "parent": 353,
+        "triangles": 512
+      },
+      {
+        "id": 361,
+        "name": "noodle_yolk",
+        "parent": 353,
+        "triangles": 280
+      },
+      {
+        "id": 362,
+        "name": "noodle_glint",
+        "parent": 353,
+        "triangles": 128
+      },
+      {
+        "id": 363,
+        "name": "noodle_skin",
+        "parent": 353,
+        "triangles": 996
+      },
+      {
+        "id": 364,
+        "name": "noodle_flesh",
+        "parent": 353,
+        "triangles": 240
+      },
+      {
+        "id": 365,
+        "name": "noodle_pith",
+        "parent": 353,
+        "triangles": 336
+      },
+      {
+        "id": 366,
+        "name": "noodle_seeds",
+        "parent": 353,
+        "triangles": 1152
+      },
+      {
+        "id": 367,
+        "name": "noodle_onion",
+        "parent": 353,
+        "triangles": 220
+      },
+      {
+        "id": 368,
+        "name": "noodle_lime",
+        "parent": 353,
+        "triangles": 440
+      },
+      {
+        "id": 369,
+        "name": "noodle_bamboo",
+        "parent": 353,
+        "triangles": 96
+      },
+      {
+        "id": 370,
+        "name": "noodle_lacquer",
+        "parent": 353,
+        "triangles": 192
+      },
+      {
+        "id": 371,
+        "name": "noodle_gold",
+        "parent": 353,
+        "triangles": 144
+      },
+      {
+        "id": 372,
+        "name": "candidate_0",
+        "parent": 345,
+        "triangles": 0
+      },
+      {
+        "id": 373,
+        "name": "bar_0",
+        "parent": 372,
+        "triangles": 332
+      },
+      {
+        "id": 374,
+        "name": "lid_0",
+        "parent": 372,
+        "triangles": 332
+      },
+      {
+        "id": 375,
+        "name": "candidate_1",
+        "parent": 345,
+        "triangles": 0
+      },
+      {
+        "id": 376,
+        "name": "bar_1",
+        "parent": 375,
+        "triangles": 332
+      },
+      {
+        "id": 377,
+        "name": "lid_1",
+        "parent": 375,
+        "triangles": 332
+      },
+      {
+        "id": 378,
+        "name": "candidate_2",
+        "parent": 345,
+        "triangles": 0
+      },
+      {
+        "id": 379,
+        "name": "bar_2",
+        "parent": 378,
+        "triangles": 332
+      },
+      {
+        "id": 380,
+        "name": "lid_2",
+        "parent": 378,
+        "triangles": 332
+      }
+    ]
+  },
+  {
+    "assetId": "attention",
+    "url": "models/attention.glb",
+    "bytes": 478696,
+    "unit": "m",
+    "up": "+Y",
+    "front": "+Z",
+    "size": [
+      6.212,
+      1.38,
+      3.692
+    ],
+    "triangles": 18260,
+    "nodeCount": 51,
+    "sha256": "a5aa2e1c8761d5576bc72fe4f8f9b87a230c2c2c101c646297f57f00496954af",
+    "parts": [
+      {
+        "id": 0,
+        "name": "attention",
+        "parent": null,
+        "triangles": 0
+      },
+      {
+        "id": 1,
+        "name": "attention_base",
+        "parent": 0,
+        "triangles": 0
+      },
+      {
+        "id": 2,
+        "name": "attention_base_indigo",
+        "parent": 1,
+        "triangles": 1096
+      },
+      {
+        "id": 3,
+        "name": "attention_base_signal",
+        "parent": 1,
+        "triangles": 800
+      },
+      {
+        "id": 4,
+        "name": "attention_base_cobalt",
+        "parent": 1,
+        "triangles": 524
+      },
+      {
+        "id": 5,
+        "name": "attention_base_amber",
+        "parent": 1,
+        "triangles": 36
+      },
+      {
+        "id": 6,
+        "name": "attention_base_azure",
+        "parent": 1,
+        "triangles": 252
+      },
+      {
+        "id": 7,
+        "name": "attention_surface",
+        "parent": 0,
+        "triangles": 0
+      },
+      {
+        "id": 8,
+        "name": "attention_surface_lens",
+        "parent": 7,
+        "triangles": 524
+      },
+      {
+        "id": 9,
+        "name": "attention_surface_signal",
+        "parent": 7,
+        "triangles": 1292
+      },
+      {
+        "id": 10,
+        "name": "attention_surface_cobalt",
+        "parent": 7,
+        "triangles": 524
+      },
+      {
+        "id": 11,
+        "name": "attention_surface_light",
+        "parent": 7,
+        "triangles": 632
+      },
+      {
+        "id": 12,
+        "name": "attention_symbols",
+        "parent": 0,
+        "triangles": 0
+      },
+      {
+        "id": 13,
+        "name": "segment-0",
+        "parent": 12,
+        "triangles": 0
+      },
+      {
+        "id": 14,
+        "name": "ring",
+        "parent": 13,
+        "triangles": 384
+      },
+      {
+        "id": 15,
+        "name": "disc",
+        "parent": 13,
+        "triangles": 128
+      },
+      {
+        "id": 16,
+        "name": "ring",
+        "parent": 13,
+        "triangles": 288
+      },
+      {
+        "id": 17,
+        "name": "disc",
+        "parent": 13,
+        "triangles": 128
+      },
+      {
+        "id": 18,
+        "name": "source_0",
+        "parent": 13,
+        "triangles": 520
+      },
+      {
+        "id": 19,
+        "name": "ring",
+        "parent": 13,
+        "triangles": 204
+      },
+      {
+        "id": 20,
+        "name": "segment-1",
+        "parent": 12,
+        "triangles": 0
+      },
+      {
+        "id": 21,
+        "name": "ring",
+        "parent": 20,
+        "triangles": 384
+      },
+      {
+        "id": 22,
+        "name": "disc",
+        "parent": 20,
+        "triangles": 128
+      },
+      {
+        "id": 23,
+        "name": "ring",
+        "parent": 20,
+        "triangles": 288
+      },
+      {
+        "id": 24,
+        "name": "disc",
+        "parent": 20,
+        "triangles": 128
+      },
+      {
+        "id": 25,
+        "name": "source_1",
+        "parent": 20,
+        "triangles": 520
+      },
+      {
+        "id": 26,
+        "name": "ring",
+        "parent": 20,
+        "triangles": 204
+      },
+      {
+        "id": 27,
+        "name": "segment-2",
+        "parent": 12,
+        "triangles": 0
+      },
+      {
+        "id": 28,
+        "name": "ring",
+        "parent": 27,
+        "triangles": 384
+      },
+      {
+        "id": 29,
+        "name": "disc",
+        "parent": 27,
+        "triangles": 128
+      },
+      {
+        "id": 30,
+        "name": "ring",
+        "parent": 27,
+        "triangles": 288
+      },
+      {
+        "id": 31,
+        "name": "disc",
+        "parent": 27,
+        "triangles": 128
+      },
+      {
+        "id": 32,
+        "name": "source_2",
+        "parent": 27,
+        "triangles": 520
+      },
+      {
+        "id": 33,
+        "name": "ring",
+        "parent": 27,
+        "triangles": 204
+      },
+      {
+        "id": 34,
+        "name": "segment-3",
+        "parent": 12,
+        "triangles": 0
+      },
+      {
+        "id": 35,
+        "name": "ring",
+        "parent": 34,
+        "triangles": 384
+      },
+      {
+        "id": 36,
+        "name": "disc",
+        "parent": 34,
+        "triangles": 128
+      },
+      {
+        "id": 37,
+        "name": "ring",
+        "parent": 34,
+        "triangles": 288
+      },
+      {
+        "id": 38,
+        "name": "disc",
+        "parent": 34,
+        "triangles": 128
+      },
+      {
+        "id": 39,
+        "name": "source_3",
+        "parent": 34,
+        "triangles": 520
+      },
+      {
+        "id": 40,
+        "name": "ring",
+        "parent": 34,
+        "triangles": 204
+      },
+      {
+        "id": 41,
+        "name": "query",
+        "parent": 12,
+        "triangles": 0
+      },
+      {
+        "id": 42,
+        "name": "query_indigo",
+        "parent": 41,
+        "triangles": 128
+      },
+      {
+        "id": 43,
+        "name": "query_signal",
+        "parent": 41,
+        "triangles": 1236
+      },
+      {
+        "id": 44,
+        "name": "query_light",
+        "parent": 41,
+        "triangles": 1356
+      },
+      {
+        "id": 45,
+        "name": "query_amber",
+        "parent": 41,
+        "triangles": 712
+      },
+      {
+        "id": 46,
+        "name": "query_azure",
+        "parent": 41,
+        "triangles": 612
+      },
+      {
+        "id": 47,
+        "name": "query_clear_lens",
+        "parent": 41,
+        "triangles": 520
+      },
+      {
+        "id": 48,
+        "name": "trace",
+        "parent": 12,
+        "triangles": 0
+      },
+      {
+        "id": 49,
+        "name": "trace_azure",
+        "parent": 48,
+        "triangles": 384
+      },
+      {
+        "id": 50,
+        "name": "trace_signal",
+        "parent": 48,
+        "triangles": 1024
+      }
+    ]
+  },
+  {
+    "assetId": "token_card",
+    "url": "models/token-card.glb",
+    "origin": "底面中心",
+    "up": "+Y",
+    "front": "+Z",
+    "unit": "m",
+    "size": [
+      2.7,
+      0.48,
+      1.8
+    ],
+    "source": "tools/make-reference-model.mjs",
+    "parts": [
+      {
+        "id": 0,
+        "name": "token_card",
+        "parent": null,
+        "triangles": 0
+      },
+      {
+        "id": 1,
+        "name": "body",
+        "parent": 0,
+        "triangles": 576
+      },
+      {
+        "id": 2,
+        "name": "rim",
+        "parent": 0,
+        "triangles": 576
+      },
+      {
+        "id": 3,
+        "name": "face",
+        "parent": 0,
+        "triangles": 576
+      },
+      {
+        "id": 4,
+        "name": "contact-1",
+        "parent": 0,
+        "triangles": 256
+      },
+      {
+        "id": 5,
+        "name": "contact-2",
+        "parent": 0,
+        "triangles": 256
+      },
+      {
+        "id": 6,
+        "name": "contact-3",
+        "parent": 0,
+        "triangles": 256
+      },
+      {
+        "id": 7,
+        "name": "contact-4",
+        "parent": 0,
+        "triangles": 256
+      },
+      {
+        "id": 8,
+        "name": "contact-5",
+        "parent": 0,
+        "triangles": 256
+      },
+      {
+        "id": 9,
+        "name": "contact-6",
+        "parent": 0,
+        "triangles": 256
+      }
+    ],
+    "bytes": 52288,
+    "triangles": 3264,
+    "nodeCount": 10,
+    "sha256": "56bf568ee82fefdc301c5e1bbc394fd2537dfb9b018a0997c29ac2f028e330ec"
+  }
+]

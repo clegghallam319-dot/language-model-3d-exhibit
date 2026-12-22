@@ -1,0 +1,415 @@
+/* The white exhibition shell uses the original ink, blue and chart palette. */
+:root {
+  --line: 1px solid #ceddf080;
+  --paper: linear-gradient(135deg, #fffffffa, #ffffffdf);
+  --float: 0 13px 42px -15px #1b559b26, 0 2px 6px #27559808;
+  color-scheme: light;
+  background: #fff;
+}
+.model-slot {
+  display: contents;
+}
+.exhibition {
+  --focus: 62%;
+  min-height: 0;
+  height: 100vh;
+  height: 100dvh;
+  background:
+    radial-gradient(ellipse 40% 69% at var(--focus) 53%, #e5f1ff 0%, #f5faff 52%, transparent 100%),
+    linear-gradient(120deg, #fff 15%, #f8fbff 65%, #fff);
+}
+.in-lesson {
+  --focus: 30%;
+}
+.exhibition::after {
+  background: radial-gradient(circle, #386bba22 0.8px, transparent 1.2px) 50% 50% / 24px 24px;
+  mask-image: radial-gradient(ellipse 60% 62% at var(--focus) 54%, #000 35%, transparent);
+}
+.mast {
+  min-height: clamp(54px, 8.15vh, 88px);
+  border-bottom: var(--line);
+  background: #ffffffc9;
+}
+.brand svg {
+  filter: drop-shadow(0 4px 6px #1466ff1f);
+}
+.landing {
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+  padding-top: 0;
+}
+.hero h1 {
+  letter-spacing: -0.036em;
+  line-height: 1.23;
+}
+.hero h1 em {
+  font-style: normal;
+  color: var(--ink);
+}
+.utterance p {
+  line-height: 1.68;
+  letter-spacing: 0.018em;
+}
+.foot {
+  min-height: clamp(36px, 6.1vh, 64px);
+  padding-block: 4px;
+}
+.atlas {
+  min-height: 0;
+}
+.leaders {
+  z-index: 2;
+}
+.layer-index button {
+  border: 1px solid transparent;
+}
+.layer-index button.hot {
+  border: var(--line);
+  box-shadow: var(--float);
+}
+.viewer-bar,
+.tour-tools {
+  background: var(--paper);
+  border: var(--line);
+  box-shadow: var(--float);
+}
+.utility .motion-mode {
+  font-size: 13px;
+  gap: 6px;
+}
+.motion-mode svg {
+  width: 20px;
+  height: 20px;
+}
+.utility .motion-mode[aria-pressed='true'] {
+  color: #1659cd;
+}
+.utility .motion-mode[aria-pressed='false'] {
+  color: #596882;
+}
+@media (max-width: 1220px) {
+  .utility .motion-mode span,
+  .utility .help span {
+    display: none;
+  }
+  .utility {
+    gap: clamp(9px, 1.45vw, 18px);
+  }
+}
+@media (max-width: 940px) and (min-height: 701px) {
+  .utility .motion-mode span {
+    display: inline;
+  }
+}
+@media (max-width: 380px) {
+  .utility .motion-mode {
+    font-size: 12px;
+  }
+}
+@media (min-width: 560px) and (max-width: 800px) and (max-height: 700px) {
+  .exhibition .utility {
+    gap: 7px;
+  }
+  .exhibition .site-nav {
+    gap: 5px;
+  }
+}
+.viewport canvas {
+  position: relative;
+  z-index: 1;
+}
+.viewer.flying .viewport canvas {
+  z-index: 4;
+  mask-image: linear-gradient(to bottom, transparent, #000 5%, #000 95%, transparent);
+  pointer-events: none;
+}
+.viewer.flying .viewport::before,
+.viewer.flying .leaders,
+.viewer.flying .layer-index {
+  opacity: 0;
+}
+.exhibition:has(.flying) {
+  overflow: clip;
+}
+.in-lesson:has(.flying) :is(.lesson-panel, .question-strip, .pager, .viewer-bar),
+.landing:has(.flying) :is(.hero, .viewer-bar) {
+  opacity: 0;
+  transition: none;
+}
+.lesson-panel,
+.question-strip,
+.pager,
+.hero,
+.viewer-bar {
+  transition: opacity 0.35s;
+}
+.viewer.flying .story {
+  z-index: 5;
+}
+.beats button[aria-pressed='true'] {
+  font-weight: 650;
+}
+.beats button span {
+  transition:
+    background 0.24s,
+    color 0.24s;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .story p {
+    animation: cue-enter 0.28s ease-out;
+  }
+  @keyframes cue-enter {
+    from {
+      opacity: 0.18;
+      transform: translateY(3px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+.tour,
+.tour-stage,
+.tour-stage .viewer {
+  min-height: 0;
+}
+.lesson,
+.lm-scenes,
+.lesson-layout,
+.focus-stage,
+.focus-stage .viewer {
+  min-height: 0;
+}
+.lesson {
+  padding-top: clamp(7px, 1.7vh, 22px);
+}
+.lesson-layout {
+  grid-template-rows: minmax(0, 1fr);
+}
+.focus-stage .viewer {
+  max-height: none;
+}
+
+.lesson-panel,
+.exhibition .lm-scenes .question-strip,
+.story {
+  background: var(--paper);
+  border: var(--line);
+  box-shadow: var(--float);
+}
+.story {
+  flex: none;
+  display: grid;
+  margin: clamp(10px, 1.9vh, 22px) 0 0;
+  padding: clamp(9px, 1.25vh, 15px) clamp(10px, 1.17vw, 20px);
+  gap: 6px;
+  background: linear-gradient(115deg, #ffffffde, #f5faffec);
+  border: var(--line);
+  border-radius: 16px;
+}
+.beats {
+  display: flex;
+  gap: clamp(8px, 1.7vw, 24px);
+  align-items: center;
+}
+.beats button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  font-size: clamp(14px, 1vw, 18px);
+  color: #466082;
+  white-space: nowrap;
+}
+.beats button[aria-pressed='true'],
+.beats button:hover {
+  color: #0950d2;
+}
+.beats button[aria-pressed='true'] span {
+  background: #165dff;
+  color: #fff;
+  box-shadow: 0 0 14px #286cff38;
+}
+.beats span {
+  border-radius: 50%;
+  background: #e3edfd;
+  color: #39649c;
+  font:
+    bold 0.75em/1.9 'Segoe UI',
+    sans-serif;
+  width: 1.9em;
+}
+.beats .story-play {
+  order: 1;
+  margin-left: auto;
+  border-radius: 10px;
+  background: #e4efff;
+  padding: 0 10px;
+  color: #134fb3;
+}
+.story-play .icon {
+  width: 16px;
+  height: 16px;
+}
+.story p {
+  color: #1f426c;
+  line-height: 1.6;
+  font-size: clamp(14px, 1.03vw, 18px);
+  min-height: 3.2em;
+  text-wrap: pretty;
+}
+@media (min-width: 1181px) {
+  .story p {
+    min-height: 1.6em;
+  }
+}
+@media (min-width: 1025px) and (min-height: 820px) {
+  .exhibition .lm-scenes .module-grid {
+    gap: 18px;
+  }
+  .lesson-panel {
+    padding: clamp(20px, 1.65vw, 32px);
+  }
+}
+.story {
+  position: relative;
+}
+.story.in-progress:after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  height: 2px;
+  left: 14px;
+  right: 14px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #166aff, #44b1ff);
+  transform: scaleX(var(--story-progress, 0));
+  transform-origin: left;
+  box-shadow: 0 0 8px #4bbaff8f;
+}
+/* The pointer endpoint comes from the same camera matrix as the geometry. */
+.callout {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  color: #0d3667;
+  transition: opacity 0.2s;
+}
+.callout svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.callout .label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  position: absolute;
+  top: 5%;
+  left: 3%;
+  background: #fffffff2;
+  border: 1px solid #bacfec;
+  border-radius: 8px;
+  box-shadow: 0 4px 14px #11438913;
+  padding: 6px 11px;
+  line-height: 1.35;
+  font-size: clamp(13px, 1vw, 17px);
+  font-weight: 650;
+  white-space: nowrap;
+}
+.callout .label::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f78314;
+  box-shadow: 0 0 0 3px #ffb14a2b;
+}
+.callout.right .label {
+  left: auto;
+  right: 3%;
+}
+.callout .lead {
+  stroke: #265a9c;
+  stroke-width: 1.3;
+  fill: none;
+  stroke-linejoin: round;
+}
+.callout .lead.back {
+  stroke: white;
+  stroke-width: 3.4;
+  stroke-opacity: 0.85;
+}
+.callout circle {
+  fill: #ff870f;
+  stroke: white;
+  stroke-width: 2;
+}
+.callout .halo {
+  fill: #ff942332;
+  stroke: #fe900f;
+  stroke-width: 1.2;
+}
+.viewer.tracking .viewport canvas {
+  mask-image:
+    linear-gradient(to right, transparent, #000 3.7%, #000 96.3%, transparent),
+    linear-gradient(to bottom, transparent, #000 5%, #000 94%, transparent);
+  mask-composite: intersect;
+}
+@media (max-width: 940px), (max-height: 600px) {
+  .callout .label {
+    font-size: 12px;
+    padding: 4px 8px;
+    gap: 5px;
+  }
+}
+@media (max-width: 760px) {
+  .callout .label {
+    top: 2%;
+    font-size: 11px;
+    padding: 3px 6px;
+    gap: 5px;
+  }
+  .callout .label:before {
+    width: 5px;
+    height: 5px;
+  }
+}
+/* Keep the signed values and probability bars visible under the focus ring. */
+.lm-scenes :is(.vector-bars > div, .source-list li):has(> .probe) {
+  position: relative;
+  isolation: isolate;
+}
+.lm-scenes button.probe {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  cursor: zoom-in;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+.lm-scenes .source-list button.probe {
+  inset: -2px -5px;
+  border-radius: 5px;
+}
+.lm-scenes button.probe:hover {
+  background: #2679fc0a;
+  border-color: #9cbcfc;
+}
+.lm-scenes button.probe[aria-pressed='true'] {
+  border-color: #f59331;
+  background: #ffbd4912;
+  box-shadow: 0 0 0 2px #ffa3491a;
+}

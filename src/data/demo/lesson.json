@@ -1,0 +1,94 @@
+{
+  "dataType": "teaching-demo",
+  "question": "家里有番茄、鸡蛋和面条，晚饭可以做什么？",
+  "answer": "可以做一碗番茄鸡蛋面。",
+  "tokens": [
+    { "itemId": "token-00", "text": "家里", "start": 0, "end": 2, "tokenId": 114, "position": 0, "dataType": "teaching-demo" },
+    { "itemId": "token-01", "text": "有", "start": 2, "end": 3, "tokenId": 24, "position": 1, "dataType": "teaching-demo" },
+    { "itemId": "token-02", "text": "番茄", "start": 3, "end": 5, "tokenId": 164, "position": 2, "dataType": "teaching-demo" },
+    { "itemId": "token-03", "text": "、", "start": 5, "end": 6, "tokenId": 6, "position": 3, "dataType": "teaching-demo" },
+    { "itemId": "token-04", "text": "鸡蛋", "start": 6, "end": 8, "tokenId": 109, "position": 4, "dataType": "teaching-demo" },
+    { "itemId": "token-05", "text": "和", "start": 8, "end": 9, "tokenId": 28, "position": 5, "dataType": "teaching-demo" },
+    { "itemId": "token-06", "text": "面条", "start": 9, "end": 11, "tokenId": 186, "position": 6, "dataType": "teaching-demo" },
+    { "itemId": "token-07", "text": "，", "start": 11, "end": 12, "tokenId": 7, "position": 7, "dataType": "teaching-demo" },
+    { "itemId": "token-08", "text": "晚饭", "start": 12, "end": 14, "tokenId": 192, "position": 8, "dataType": "teaching-demo" },
+    { "itemId": "token-09", "text": "可以", "start": 14, "end": 16, "tokenId": 81, "position": 9, "dataType": "teaching-demo" },
+    { "itemId": "token-10", "text": "做", "start": 16, "end": 17, "tokenId": 26, "position": 10, "dataType": "teaching-demo" },
+    { "itemId": "token-11", "text": "什么", "start": 17, "end": 19, "tokenId": 63, "position": 11, "dataType": "teaching-demo" },
+    { "itemId": "token-12", "text": "？", "start": 19, "end": 20, "tokenId": 9, "position": 12, "dataType": "teaching-demo" }
+  ],
+  "input": { "defaultItemId": "token-02" },
+  "guide": {
+    "input": ["token-04", "token-06"],
+    "embedding": ["token-06", "token-04"],
+    "attention": ["segment-1", "segment-3"]
+  },
+  "attention": {
+    "dataType": "teaching-demo",
+    "defaultItemId": "segment-3",
+    "segments": [
+      { "itemId": "segment-0", "text": "家里有", "start": 0, "end": 3 },
+      { "itemId": "segment-1", "text": "番茄、鸡蛋和面条", "start": 3, "end": 11 },
+      { "itemId": "segment-2", "text": "晚饭", "start": 12, "end": 14 },
+      { "itemId": "segment-3", "text": "可以做什么？", "start": 14, "end": 20 }
+    ],
+    "examples": {
+      "segment-0": [{"sourceId":"segment-0","weight":100},{"sourceId":"segment-1","weight":0},{"sourceId":"segment-2","weight":0},{"sourceId":"segment-3","weight":0}],
+      "segment-1": [{"sourceId":"segment-0","weight":40},{"sourceId":"segment-1","weight":60},{"sourceId":"segment-2","weight":0},{"sourceId":"segment-3","weight":0}],
+      "segment-2": [{"sourceId":"segment-0","weight":20},{"sourceId":"segment-1","weight":50},{"sourceId":"segment-2","weight":30},{"sourceId":"segment-3","weight":0}],
+      "segment-3": [{"sourceId":"segment-0","weight":15},{"sourceId":"segment-1","weight":45},{"sourceId":"segment-2","weight":20},{"sourceId":"segment-3","weight":20}]
+    }
+  },
+  "embedding": {
+    "dataType": "teaching-demo",
+    "itemId": "token-02",
+    "rows": {
+      "6":   [-0.18, 0.05, 0.11, -0.12],
+      "7":   [-0.22, 0.08, 0.09, -0.16],
+      "9":   [-0.46, 0.17, 0.33,  0.51],
+      "24":  [ 0.18, 0.63,-0.22,  0.25],
+      "26":  [ 0.31, 0.63,-0.38,  0.24],
+      "28":  [-0.23, 0.41, 0.56, -0.34],
+      "63":  [ 0.20,-0.50, 0.80,  0.36],
+      "81":  [ 0.42, 0.27,-0.65,  0.33],
+      "109": [ 0.72,-0.31, 0.47, -0.09],
+      "114": [ 0.39,-0.23,-0.26,  0.71],
+      "164": [ 0.20,-0.50, 0.80,  0.10],
+      "186": [ 0.54,-0.23, 0.68, -0.17],
+      "192": [ 0.43,-0.16, 0.42,  0.85]
+    }
+  },
+  "ffn": {
+    "dataType": "teaching-demo",
+    "itemId": "token-02",
+    "stages": ["输入表示", "第一次线性变换", "非线性处理", "第二次线性变换"],
+    "contextByPosition": [
+      [0.36,-0.20,-0.21, 0.64], [0.22, 0.44,-0.20, 0.32], [0.28,-0.33, 0.61, 0.18],
+      [0.05,-0.09, 0.30, 0.04], [0.63,-0.24, 0.51, 0.08], [0.08, 0.22, 0.52,-0.15],
+      [0.50,-0.20, 0.65,-0.12], [0.03,-0.03, 0.33, 0.02], [0.47,-0.19, 0.47, 0.62],
+      [0.42, 0.24,-0.39, 0.31], [0.37, 0.52,-0.21, 0.25], [0.26,-0.32, 0.66, 0.31],
+      [-0.17, 0.18, 0.43, 0.42]
+    ],
+    "expand": {
+      "weights": [[1,0.5,0,-0.5],[-1,1,-0.5,0],[0.5,0,1,0.5],[0,-1,0.5,1],[0.5,1,-1,0],[1,0,-0.5,-1]],
+      "bias": [0.1,-0.1,0,0.1,-0.05,0]
+    },
+    "project": {
+      "weights": [[0.8,0,0.3,-0.2,0.1,0],[0.3,0.6,-0.5,0,0.4,-0.1],[-0.3,0.2,0.7,0.4,0,0.2],[0.5,0,-0.2,0.6,-0.3,0.4]],
+      "bias": [0,-0.05,0.1,0]
+    }
+  },
+  "output": {
+    "dataType": "teaching-demo",
+    "frames": [
+      {"selected":"可以","candidates":[{"text":"可以","weight":64},{"text":"建议","weight":24},{"text":"不妨","weight":12}]},
+      {"selected":"做","candidates":[{"text":"做","weight":72},{"text":"煮","weight":19},{"text":"试试","weight":9}]},
+      {"selected":"一","candidates":[{"text":"一","weight":52},{"text":"番茄","weight":36},{"text":"热","weight":12}]},
+      {"selected":"碗","candidates":[{"text":"碗","weight":69},{"text":"份","weight":22},{"text":"道","weight":9}]},
+      {"selected":"番茄","candidates":[{"text":"番茄","weight":59},{"text":"鸡蛋","weight":28},{"text":"热","weight":13}]},
+      {"selected":"鸡蛋","candidates":[{"text":"鸡蛋","weight":76},{"text":"汤","weight":16},{"text":"拌","weight":8}]},
+      {"selected":"面","candidates":[{"text":"面","weight":81},{"text":"汤","weight":14},{"text":"拌面","weight":5}]},
+      {"selected":"。","candidates":[{"text":"。","weight":75},{"text":"，","weight":18},{"text":"！","weight":7}]}
+    ]
+  }
+}

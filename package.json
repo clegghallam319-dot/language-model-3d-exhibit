@@ -1,0 +1,24 @@
+{
+  "name": "language-model-interaction-demo",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "portable": "vite build && node tools/make-portable.mjs",
+    "test": "node tools/check-models.mjs && node --test --test-isolation=none tests/interaction.test.mjs",
+    "test:browser": "npm run portable && node tests/build-host.mjs && python -X utf8 tests/browser_check.py && python -X utf8 tests/viewer_check.py && python -X utf8 tests/tour_check.py",
+    "test:exhibit": "python -X utf8 tests/dissection_check.py && python -X utf8 tests/layout_check.py",
+    "make:model": "node tools/make-reference-model.mjs && node tools/make-exhibit.mjs && node tools/check-models.mjs --write"
+  },
+  "dependencies": {
+    "three": "0.180.0",
+    "vue": "3.5.45"
+  },
+  "devDependencies": {
+    "vite": "7.3.8",
+    "@vitejs/plugin-vue": "6.0.8"
+  }
+}
