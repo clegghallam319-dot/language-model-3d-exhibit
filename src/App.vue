@@ -12,10 +12,10 @@ const { state, dispatch } = interaction
 const names = ['词元输入', '词元嵌入', '注意力机制', '前馈网络', '输出预测']
 const prompts = [
   '一句话能拆成多少个词元？',
-  '编号怎样变成一组数？',
+  '怎样用编号找到一组数？',
   '读到这里，能参考哪些内容？',
-  '同一个位置的数值怎样变化？',
-  '怎样一次接上一个词元？',
+  '为什么 4 个数要变成 6 个，再变回 4 个？',
+  '换一个词，回答会怎样变？',
 ]
 const chapter = computed(() => steps.findIndex((s) => s.id === state.stepId))
 const overview = computed(() => chapter.value === -1)
@@ -30,42 +30,27 @@ const viewer = ref(),
 const expanded = ref(false)
 const recap = ref(false)
 const { selected, generation, questionParts, progress } = interaction
-const completed = ref(false)
 const done = computed(() => {
   if (chapter.value >= 3) return progress.value.index === progress.value.max
-  return chapter.value === 1 ? state.vectorExpanded : completed.value
-})
-const target = computed(() => {
-  if (done.value) return ''
-  return state.stepId === 'attention' ? 'segment-1' : ''
+  return chapter.value === 1 ? state.vectorExpanded : false
 })
 const depth = computed(() => {
   if (overview.value) return expanded.value ? 100 : 0
   return [42, done.value ? 55 : 15, 46, [0, 28, 63, 100][state.stageIndex], 46][chapter.value]
 })
-const action = computed(() => [
-  null, '查找编号 ' + selected.value?.tokenId, '读到「面条」',
-  ['展开数字', '激活', '变回四个数'][state.stageIndex], '接一个词元',
-][chapter.value])
-const hint = computed(() => (done.value ? [
-  null, '换个词元，比一比数字有什么变化。', '换到另一段，看看哪些连线会消失。',
-  '加工完成。接下来预测回答。', '回答完成！回到总览看看整个过程。',
-] : [
-  null, '用刚才的编号，取出对应的一行数。', '把阅读位置移到食材这一段，看看哪两条线消失了。',
-  ['先看输入的四个数。', '注意零线下方的橙色数字。', '把处理后的六个数重新组合。'][state.stageIndex],
-  state.isPlaying ? '正在接出回答…' : '接上一块，观察下一轮的候选词。',
-])[chapter.value])
-function tryToken() {
-  const next = (selected.value.position + 1) % lesson.tokens.length
-  dispatch('select-item', lesson.tokens[next].itemId)
-}
-function act(id = target.value) {
-  if (state.stepId === 'input') return dispatch('select-item', id)
-  if (chapter.value >= 3) dispatch('step-forward')
-  else if (chapter.value === 1 && !done.value) dispatch('toggle-vector')
-  else if (id && (!target.value || target.value === id)) {
-    completed.value = dispatch('select-item', id)
-  }
+const stageNames = ['输入', '展开', '激活', '投影']
+const stageHints = [
+  '点「展开」，看看 4 个小球怎样连到 6 个小球。',
+  '点「激活」，看看哪些橙色小球变成了灰色。',
+  '点「投影」，数一数最后一排有几个小球。',
+  '再点「输入」，比一比第一排和最后一排的数字。',
+]
+const lastWord = computed(() => generation.value.generated.at(-1))
+function act(id) {
+  if (chapter.value === 3) dispatch('seek', id)
+  else if (chapter.value === 4) dispatch('choose', id)
+  else if (chapter.value === 1 && !state.vectorExpanded) dispatch('toggle-vector')
+  else if (id) dispatch('select-item', id)
 }
 function startTour() {
   dispatch('set-step', 'input')
@@ -78,7 +63,6 @@ async function navigate(id, review = false) {
   touring.value = false
   recap.value = review
   expanded.value = review || id === 'intro'
-  completed.value = takeover && id === 'attention'
   dispatch('set-step', id)
   if (!takeover) {
     if (id === 'attention') dispatch('select-item', 'segment-3')
@@ -238,22 +222,60 @@ onBeforeUnmount(() => {
       </header>
       <div class="sentence"><span v-for="(p,i) in questionParts" :key="i" :class="{ lit:p.active }">{{ p.text }}</span></div>
       <section class="lab">
-        <div id="detail-slot" class="model-slot" />
-        <output v-if="chapter === 4">{{ generation.text || '等待第一个词元…' }}</output>
+        <div v-if="chapter === 3" class="network-tip">点任意一排小球，看看这一排做了什么</div>
+        <output v-if="chapter === 4" class="live-answer" aria-live="polite">
+          <span>{{ done ? '你的回答' : '正在接句子' }}</span>
+          <strong v-if="generation.text">{{ generation.generated.slice(0,-1).join('') }}<mark :key="state.generationIndex">{{ lastWord }}</mark></strong>
+          <strong v-else>点一根柱子，选个开头</strong>
+        </output>
+        <div id="detail-slot" class="model-slot" :class="{ 'answer-review':chapter === 4 && done && !generation.text.includes('面') }">
+          <div v-if="chapter === 4 && done && !generation.text.includes('面')" class="word-review">
+            <h2>你用 {{ generation.generated.length }} 个词元拼出了这句话</h2>
+            <span v-for="(word,i) in generation.generated" :key="i">{{ word }}</span>
+          </div>
+        </div>
+        <div v-if="chapter === 2" class="reading-stops" role="group" aria-label="选择读到哪一段">
+          <button v-for="part in interaction.attentionSources.value" :key="part.itemId"
+            :aria-pressed="part.selected" @click="act(part.itemId)">{{ part.text }}</button>
+        </div>
+        <div v-if="chapter === 3" class="reading-stops network-stops" role="group" aria-label="选择前馈网络中的一排">
+          <button v-for="(name,i) in stageNames" :key="name" :aria-pressed="state.stageIndex === i" @click="act(i)">{{ i+1 }} · {{ name }}</button>
+        </div>
+        <div v-if="chapter === 4 && !done" class="reading-stops answer-options" role="group" aria-label="选择接下来的词元">
+          <button v-for="item in generation.next.candidates" :key="item.text" @click="act(item.text)">接「{{ item.text }}」</button>
+        </div>
       </section>
       <LessonPanel :interaction="interaction" :done="done" />
       <section v-if="state.stepId === 'input'" class="task">
         <div>
-          <b>词元下面的数字就是它的编号。</b>
-          <p>点一点键盘上的其他词元，看看它们的编号是多少。</p>
+          <b>按一按模型上的不同按键</b>
+          <p>看看每个词元下面的数字，那就是它的编号。</p>
         </div>
-        <button class="do-it" @click="tryToken">试一试</button>
+      </section>
+      <section v-else-if="state.stepId === 'embedding'" class="task" aria-live="polite">
+        <div v-if="!state.vectorExpanded">
+          <b>点开看一看</b>
+          <p>点模型上的蓝色标签，看看编号 {{ selected.tokenId }} 对应哪一组数。</p>
+        </div>
+        <div v-else>
+          <b>试试其他彩色方块</b>
+          <p>每一列代表一个词元。点另一列里的任意方块，看看词元和数字怎么变。</p>
+        </div>
+      </section>
+      <section v-else-if="chapter === 2" class="task">
+        <div>
+          <b>点一点不同的句子片段</b>
+          <p>先点「番茄、鸡蛋和面条」，再点「可以做什么？」，看看多了哪几条线。</p>
+        </div>
+      </section>
+      <section v-else-if="chapter === 3" class="task" aria-live="polite">
+        <div><b>试一试</b><p>{{ stageHints[state.stageIndex] }}</p></div>
       </section>
       <section v-else class="task">
-        <div aria-live="polite"><b>{{ done ? '✓ 已完成' : '动手试一试' }}</b><p>{{ hint }}</p></div>
-        <button @click="navigate(state.stepId)">重来</button>
-        <button v-if="chapter === 4 && state.generationIndex && !done" @click="dispatch(state.isPlaying ? 'pause' : 'play')">{{ state.isPlaying ? '暂停' : '自动接完' }}</button>
-        <button v-if="!done && !state.isPlaying" class="do-it" @click="act()">{{ action }}</button>
+        <div><b>{{ done ? '换个接法' : '你来选下一个词元' }}</b>
+          <p>{{ done ? '退回去换一个词，看看能拼出什么新回答。' : '三根柱子都能点。点哪个词，它就会接到上面的句子里。' }}</p></div>
+        <button v-if="state.generationIndex" class="undo-word" @click="dispatch('step-back')">退一个词元</button>
+        <button v-if="done" class="do-it" @click="dispatch('seek',0)">换个开头</button>
       </section>
       <div class="pager">
             <button class="prev-step" @click="navigate(steps[chapter - 1]?.id ?? 'intro')">
@@ -264,7 +286,7 @@ onBeforeUnmount(() => {
             </div>
             <button
               class="next-step"
-              :disabled="chapter !== 0 && !done"
+              :disabled="(chapter === 1 || chapter === 4) && !done"
               @click="chapter === 4 ? navigate('intro', true) : navigate(steps[chapter + 1].id)"
             >
               {{ chapter === 4 ? '回看全程' : '下一步 · ' + names[chapter + 1] }}<Icon name="arrow" />
@@ -273,7 +295,7 @@ onBeforeUnmount(() => {
 
     </main>
     <Teleport v-if="!touring" defer :to="overview ? '#assembly-slot' : '#detail-slot'">
-      <ModelViewer ref="viewer" :depth="depth" :target-id="target" :allow-pick="chapter === 0 || !!target || (done && chapter < 3)" @pick="act" :motion="motion" :interaction="interaction" @navigate="navigate" />
+      <ModelViewer ref="viewer" :depth="depth" :allow-pick="chapter === 3 || chapter === 0 || chapter === 2 || (chapter === 1 && done)" @pick="act" :motion="motion" :interaction="interaction" @navigate="navigate" />
     </Teleport>
 
     <dialog ref="guide" class="guide" @click.self="guide.close()">
@@ -284,7 +306,7 @@ onBeforeUnmount(() => {
         <ul>
           <li>
             <Icon name="stack" />
-            <div><b>拆开看</b>点“展开模型”，从最底层开始。按左下方的蓝色按钮，或点模型上的提示。右侧看原理，右下角去下一步。</div>
+            <div><b>拆开看</b>点“展开模型”，从最底层开始。跟着左下方的提示，点击模型上的标签或方块。右侧看原理，右下角去下一步。</div>
           </li>
           <li>
             <Icon name="rotate" />
@@ -296,7 +318,7 @@ onBeforeUnmount(() => {
           </li>
         </ul>
         <p class="credit">
-          五层是教学示意，真实模型中注意力和前馈网络可以重复出现。分词、权重和候选均为示例，前馈用示例矩阵计算，回答按预设顺序生成。
+          五层是教学示意，真实模型中注意力和前馈网络可以重复出现。分词、权重和候选均为示例，前馈用示例矩阵计算，自由探索时可选择不同接法，自动导览按预设顺序演示。
         </p>
         <p class="credit">
           第八组 · AI 创想记「解密·代码重生」

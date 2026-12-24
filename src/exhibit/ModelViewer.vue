@@ -14,7 +14,6 @@ import poster from './overview.webp?inline'
 const props = defineProps({
   interaction: { type: Object, required: true },
   depth: Number,
-  targetId: String,
   allowPick: Boolean,
   tourSplit: Number,
   motion: { type: Boolean, default: true },
@@ -42,8 +41,8 @@ const canInspect = computed(
     status.value === 'ready' &&
     !guided.value &&
     ((state.stepId === 'embedding' && state.vectorExpanded) ||
-      (state.stepId === 'ffn' && state.stageIndex === 2) ||
-      (state.stepId === 'output' && !!props.interaction.generation.value.next)),
+      (props.depth == null && state.stepId === 'ffn' && state.stageIndex === 2) ||
+      (props.depth == null && state.stepId === 'output' && !!props.interaction.generation.value.next)),
 )
 const phase = computed(() => phaseAt(split.value))
 const flying = ref(false)
@@ -342,8 +341,8 @@ function render(now = performance.now()) {
       )
     }
     // Keep all keys within reach when freely comparing token IDs.
-    const wholeKeyboard = props.depth != null && state.stepId === 'input'
-    view = shotView(wholeKeyboard ? null : subject, view, now)
+    const showAll = props.depth != null && ['input', 'embedding', 'attention', 'ffn'].includes(state.stepId)
+    view = shotView(showAll ? null : subject, view, now)
   }
   lastView = view
   yaw = view.yaw
@@ -568,8 +567,9 @@ function pick(e) {
       const a = obj.userData.action
       if (a && overview.value === (a.type === 'step')) {
         if (props.depth == null) return a
+        if (state.stepId === 'output' && a.type === 'choose') return a
         if (overview.value && props.depth > 0) return a
-        if (props.allowPick && a.type === 'select-item' && (!props.targetId || a.value === props.targetId)) return a
+        if (props.allowPick && (a.type === 'select-item' || (state.stepId === 'ffn' && a.type === 'seek'))) return a
       }
       obj = obj.parent
     }
@@ -792,7 +792,7 @@ onMounted(async () => {
       obj.castShadow = obj.receiveShadow
     })
     shadow = contact(scene, 8.14, 5.6, 0, -3.6, 0, 0.46)
-    display = assemble(root, props.interaction)
+    display = assemble(root, props.interaction, props.depth != null)
     director = createDirector(scene, root, props.interaction)
     reset()
     if (!overview.value) follow()
@@ -823,18 +823,27 @@ onBeforeUnmount(() => {
   renderer?.forceContextLoss()
 })
 const hint = ref()
+const embedding = computed(() => props.depth != null && state.stepId === 'embedding')
+const suggested = computed(() => {
+  const tokens = props.interaction.stepItems.value
+  const current = props.interaction.selected.value
+  if (!state.vectorExpanded) return current
+  // Mark a different column, away from the raised vector.
+  return tokens[current.position < tokens.length / 2 ? tokens.length - 5 : 2]
+})
 const point = new T.Vector3()
 function placeHint() {
-  if (!hint.value) return
-  const object = root?.getObjectByName(props.targetId)
+  if (!hint.value || !embedding.value) return
+  const object = root?.getObjectByName('row_' + suggested.value.position)
   hint.value.hidden = !object || !!flight
   if (!object || flight) return
-  point.set(0, state.stepId === 'input' ? 0.28 : 0.36, 0)
+  point.set(0, 0, -0.95)
   object.localToWorld(point).project(camera)
-  hint.value.style.left = (1 + point.x) * width / 2 + 'px'
+  const inset = hint.value.offsetWidth / 2 + 4
+  hint.value.style.left = clamp((1 + point.x) * width / 2, inset, width - inset) + 'px'
   hint.value.style.top = (1 - point.y) * height / 2 + 'px'
 }
-watch(() => [props.depth, props.targetId], () => {
+watch(() => props.depth, () => {
   if (props.depth == null || !display || pending || flight) return
   split.value = props.depth
   autoSplit = true
@@ -865,8 +874,15 @@ defineExpose({ reset, prepare, pause, canInspect, activeIndex, inspect })
         @pointerleave="!drag && hover('')"
         @lostpointercapture="up"
       >
-        <button v-if="targetId && status === 'ready'" ref="hint" class="pick-hint"
-          @pointerdown.stop @pointerup.stop @click.stop="emit('pick', targetId)">点这里</button>
+        <button v-if="embedding && status === 'ready'" ref="hint" type="button"
+          :class="state.vectorExpanded ? 'pick-hint compare-row' : 'open-vector'"
+          @pointerdown.stop @pointerup.stop @keydown.stop @click.stop="emit('pick', suggested.itemId)">
+          <template v-if="!state.vectorExpanded">
+            <strong>{{ suggested.text }} · {{ suggested.tokenId }}</strong>
+            <span>展开查看数值 ﹀</span>
+          </template>
+          <template v-else>点这里看「{{ suggested.text }}」</template>
+        </button>
         <canvas aria-hidden="true" v-show="status === 'ready'" />
         <div
           v-if="depth == null && cue && status === 'ready'"
@@ -890,7 +906,11 @@ defineExpose({ reset, prepare, pause, canInspect, activeIndex, inspect })
             :src="poster"
             alt="从底部的文字卡片到顶部的番茄鸡蛋面，五层教学模型预览"
           />
-          <p class="model-status" role="status">
+          <div v-if="embedding && status !== 'loading'" class="flat-lookup" @pointerdown.stop @pointerup.stop>
+            <button v-if="!state.vectorExpanded" class="do-it" @click="emit('pick', suggested.itemId)">展开查看数值</button>
+            <button v-else v-for="t in interaction.stepItems.value" :key="t.itemId" @click="emit('pick', t.itemId)">{{ t.text }}</button>
+          </div>
+          <p v-else class="model-status" role="status">
             {{
               status === 'loading'
                 ? '正在载入模型…'

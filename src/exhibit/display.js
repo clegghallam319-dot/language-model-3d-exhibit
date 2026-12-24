@@ -70,7 +70,7 @@ function label(parent, text, x, y, z, w, h, options = {}) {
   return obj
 }
 
-export function assemble(root, session) {
+export function assemble(root, session, interactiveLabels = false) {
   const lesson = session.lesson
   const node = (name) => root.getObjectByName(name)
   const layers = steps.map(({ id }) => {
@@ -235,6 +235,8 @@ export function assemble(root, session) {
         color(entry, positive ? (on ? 0x0a4dff : 0x62aeff) : on ? 0xff6200 : 0xffb062)
       }
       if (on) {
+        // The manual view uses a keyboard-accessible button above the selected column.
+        if (interactiveLabels && !expanded) continue
         const overlay = dynamic(layers[1].info)
         const title = expanded ? session.vector.value.map(format).join('    ') : '展开查看数值'
         const caption = label(
@@ -325,7 +327,7 @@ export function assemble(root, session) {
         part.material.emissiveIntensity = s.masked || part.name.startsWith('source_') ? 0 : 0.14
       }
       if (focus) {
-        const text = s.masked ? '遮罩 · 0%' : s.weight + '%'
+        const text = s.masked ? '还没读到' : s.weight + '%'
         const caption = label(overlay, text, start.x, 0.29, 1.75, 1.24, 0.61, {
           small: s.text,
           ink: s.masked ? '#495a74' : s.selected ? '#fff' : '#093f93',
@@ -375,7 +377,7 @@ export function assemble(root, session) {
     }
     if (focus) {
       const badge = annotate(
-        label(overlay, '汇集到「' + session.selected.value.text + '」', 0, 2.16, -0.6, 2.73, 0.43, {
+        label(overlay, '读到「' + session.selected.value.text + '」', 0, 2.16, -0.6, 2.73, 0.43, {
           ink: '#113e81',
           border: '#98c6fb',
         }),
@@ -524,7 +526,8 @@ export function assemble(root, session) {
         pad.position.z = 0.75 + (chosen ? 0.36 * ease(split, 0.63, 0.94) : 0)
       })
       pad.userData.inspectIndex = chosen ? null : i
-      if (chosen) action(pad, 'step-forward')
+      if (interactiveLabels) action(pad, 'choose', candidate.text)
+      else if (chosen) action(pad, 'step-forward')
       else delete pad.userData.action
     }
     if (focus && !frame) {

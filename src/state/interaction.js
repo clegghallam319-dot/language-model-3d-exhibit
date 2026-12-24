@@ -1,4 +1,5 @@
-import { computed, getCurrentScope, onScopeDispose, reactive, readonly } from 'vue'
+import { continuation } from './continuations.js'
+import { shallowRef, computed, getCurrentScope, onScopeDispose, reactive, readonly } from 'vue'
 import { feedForward, validateLesson } from './lesson.js'
 
 export const steps = Object.freeze([
@@ -39,7 +40,16 @@ export function createInteraction(lesson, { interval = 1550 } = {}) {
     }))
   })
   const transforms = computed(() => current.stepId === 'ffn' ? feedForward(ffn, selected.value.position) : [])
+  // Guided playback uses the original frames until a visitor makes a choice.
+  const choices = shallowRef(null)
   const generation = computed(() => {
+    if (choices.value) {
+      const generated = choices.value.map(f => f.selected)
+      const text = generated.join('')
+      const next = continuation(output.frames, generated)
+      return { generated, text, context: lesson.question + text, previous: choices.value.at(-1) ?? null,
+        next, total: generated.length + (next ? 1 : 0) }
+    }
     const frames = output.frames
     const generated = frames.slice(0, current.generationIndex).map(frame => frame.selected)
     const text = generated.join('')
@@ -51,7 +61,7 @@ export function createInteraction(lesson, { interval = 1550 } = {}) {
   })
   const progress = computed(() => {
     if (current.stepId === 'ffn') return { index: current.stageIndex, max: ffn.stages.length - 1 }
-    if (current.stepId === 'output') return { index: current.generationIndex, max: output.frames.length }
+    if (current.stepId === 'output') return { index: current.generationIndex, max: generation.value.total }
     return null
   })
 
@@ -66,6 +76,7 @@ export function createInteraction(lesson, { interval = 1550 } = {}) {
     if (id !== 'intro' && !steps.some(step => step.id === id)) return false
     pause()
     if (current.stepId === id) return true
+    if (choices.value) { choices.value = null; current.generationIndex = 0 }
     if (id === 'intro') {
       current.generationIndex = 0
       lastTokenId = null
@@ -88,6 +99,7 @@ export function createInteraction(lesson, { interval = 1550 } = {}) {
   }
 
   function reset() {
+    choices.value = null
     pause()
     current.generationIndex = 0
     current.stageIndex = 0
@@ -100,7 +112,14 @@ export function createInteraction(lesson, { interval = 1550 } = {}) {
   function seek(index) {
     if (!progress.value || !Number.isInteger(index) || index < 0 || index > progress.value.max) return false
     if (current.stepId === 'ffn') current.stageIndex = index
-    else current.generationIndex = index
+    else {
+      if (index === 0) choices.value = null
+      else if (choices.value) {
+        if (index > current.generationIndex) return choose(generation.value.next.selected)
+        choices.value = choices.value.slice(0, index)
+      }
+      current.generationIndex = index
+    }
     if (index === progress.value.max) pause()
     return true
   }
@@ -123,8 +142,19 @@ export function createInteraction(lesson, { interval = 1550 } = {}) {
     return true
   }
 
+  function choose(text) {
+    const frame = generation.value.next
+    if (current.stepId !== 'output' || !frame?.candidates.some(c => c.text === text)) return false
+    const history = choices.value ?? output.frames.slice(0, current.generationIndex)
+    choices.value = [...history, { ...frame, selected: text }]
+    current.generationIndex = choices.value.length
+    if (!generation.value.next) pause()
+    return true
+  }
+
   function dispatch(type, payload) {
     switch (type) {
+      case 'choose': pause(); return choose(payload)
       case 'set-step': return setStep(payload)
       case 'select-item': return selectItem(payload)
       case 'reset': return reset()
