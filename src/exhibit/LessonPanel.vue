@@ -16,9 +16,15 @@ const stages = ['输入', '展开', '激活', '投影']
     <template v-if="state.stepId === 'input'">
       <h2>每一小块叫什么？</h2>
       <p>模型先把句子拆成小片段，每个片段叫作<b>词元</b>。标点也可以单独占一块。</p>
-      <div class="sample" v-if="done">{{ selected.text }}　→　编号 <b>{{ selected.tokenId }}</b></div>
-      <div class="sample" v-else>番茄、鸡蛋　→　番茄　、　鸡蛋</div>
-      <p>每个词元在词表里都有自己的编号。下一步就用这个编号查表。</p>
+      <div class="sample token-split">
+        <span>番茄、鸡蛋</span><span aria-hidden="true">→</span>
+        <span class="pieces"><strong>番茄</strong><strong>、</strong><strong>鸡蛋</strong></span>
+      </div>
+      <div class="token-id">
+        <h3>为什么「{{ selected.text }}」的编号是 {{ selected.tokenId }}？</h3>
+        <p>词元的编号就像同学的学号，是编词表时分配的。在这张词表里，「{{ selected.text }}」的编号是 <b>{{ selected.tokenId }}</b>。换一张词表，同一个词元的编号也可能不同。</p>
+      </div>
+      <p>下一步，我们就用这个编号去查一组数字。</p>
     </template>
     <template v-else-if="state.stepId === 'embedding'">
       <h2>为什么要查表？</h2>

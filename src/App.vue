@@ -37,25 +37,30 @@ const done = computed(() => {
 })
 const target = computed(() => {
   if (done.value) return ''
-  return { input: 'token-02', attention: 'segment-1' }[state.stepId] || ''
+  return state.stepId === 'attention' ? 'segment-1' : ''
 })
 const depth = computed(() => {
   if (overview.value) return expanded.value ? 100 : 0
-  return [done.value ? 42 : 22, done.value ? 55 : 15, 46, [0, 28, 63, 100][state.stageIndex], 46][chapter.value]
+  return [42, done.value ? 55 : 15, 46, [0, 28, 63, 100][state.stageIndex], 46][chapter.value]
 })
 const action = computed(() => [
-  '点选「番茄」', '查找编号 ' + selected.value?.tokenId, '读到「面条」',
+  null, '查找编号 ' + selected.value?.tokenId, '读到「面条」',
   ['展开数字', '激活', '变回四个数'][state.stageIndex], '接一个词元',
 ][chapter.value])
 const hint = computed(() => (done.value ? [
-  '找到编号了！还可以点其他词元对照。', '换个词元，比一比数字有什么变化。', '换到另一段，看看哪些连线会消失。',
+  null, '换个词元，比一比数字有什么变化。', '换到另一段，看看哪些连线会消失。',
   '加工完成。接下来预测回答。', '回答完成！回到总览看看整个过程。',
 ] : [
-  '在键盘上找到「番茄」，看看它的编号。', '用刚才的编号，取出对应的一行数。', '把阅读位置移到食材这一段，看看哪两条线消失了。',
+  null, '用刚才的编号，取出对应的一行数。', '把阅读位置移到食材这一段，看看哪两条线消失了。',
   ['先看输入的四个数。', '注意零线下方的橙色数字。', '把处理后的六个数重新组合。'][state.stageIndex],
   state.isPlaying ? '正在接出回答…' : '接上一块，观察下一轮的候选词。',
 ])[chapter.value])
+function tryToken() {
+  const next = (selected.value.position + 1) % lesson.tokens.length
+  dispatch('select-item', lesson.tokens[next].itemId)
+}
 function act(id = target.value) {
+  if (state.stepId === 'input') return dispatch('select-item', id)
   if (chapter.value >= 3) dispatch('step-forward')
   else if (chapter.value === 1 && !done.value) dispatch('toggle-vector')
   else if (id && (!target.value || target.value === id)) {
@@ -73,10 +78,9 @@ async function navigate(id, review = false) {
   touring.value = false
   recap.value = review
   expanded.value = review || id === 'intro'
-  completed.value = takeover && (id === 'input' || id === 'attention')
+  completed.value = takeover && id === 'attention'
   dispatch('set-step', id)
   if (!takeover) {
-    if (id === 'input') dispatch('select-item', 'token-00')
     if (id === 'attention') dispatch('select-item', 'segment-3')
     if (id === 'embedding' && state.vectorExpanded) dispatch('toggle-vector')
     if (id === 'ffn' || id === 'output') dispatch('seek', 0)
@@ -238,7 +242,14 @@ onBeforeUnmount(() => {
         <output v-if="chapter === 4">{{ generation.text || '等待第一个词元…' }}</output>
       </section>
       <LessonPanel :interaction="interaction" :done="done" />
-      <section class="task">
+      <section v-if="state.stepId === 'input'" class="task">
+        <div>
+          <b>词元下面的数字就是它的编号。</b>
+          <p>点一点键盘上的其他词元，看看它们的编号是多少。</p>
+        </div>
+        <button class="do-it" @click="tryToken">试一试</button>
+      </section>
+      <section v-else class="task">
         <div aria-live="polite"><b>{{ done ? '✓ 已完成' : '动手试一试' }}</b><p>{{ hint }}</p></div>
         <button @click="navigate(state.stepId)">重来</button>
         <button v-if="chapter === 4 && state.generationIndex && !done" @click="dispatch(state.isPlaying ? 'pause' : 'play')">{{ state.isPlaying ? '暂停' : '自动接完' }}</button>
@@ -253,7 +264,7 @@ onBeforeUnmount(() => {
             </div>
             <button
               class="next-step"
-              :disabled="!done"
+              :disabled="chapter !== 0 && !done"
               @click="chapter === 4 ? navigate('intro', true) : navigate(steps[chapter + 1].id)"
             >
               {{ chapter === 4 ? '回看全程' : '下一步 · ' + names[chapter + 1] }}<Icon name="arrow" />
@@ -262,7 +273,7 @@ onBeforeUnmount(() => {
 
     </main>
     <Teleport v-if="!touring" defer :to="overview ? '#assembly-slot' : '#detail-slot'">
-      <ModelViewer ref="viewer" :depth="depth" :target-id="target" :allow-pick="!!target || (done && chapter < 3)" @pick="act" :motion="motion" :interaction="interaction" @navigate="navigate" />
+      <ModelViewer ref="viewer" :depth="depth" :target-id="target" :allow-pick="chapter === 0 || !!target || (done && chapter < 3)" @pick="act" :motion="motion" :interaction="interaction" @navigate="navigate" />
     </Teleport>
 
     <dialog ref="guide" class="guide" @click.self="guide.close()">
@@ -277,7 +288,7 @@ onBeforeUnmount(() => {
           </li>
           <li>
             <Icon name="rotate" />
-            <div><b>转个角度</b>拖动模型旋转，双指缩放。点“重来”再次体验当前步骤。</div>
+            <div><b>转个角度</b>拖动模型旋转，双指缩放。在词元输入页，可以随时点选不同的词元。</div>
           </li>
           <li>
             <Icon name="play" />

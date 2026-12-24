@@ -32,3 +32,15 @@ body:has(.learning),body:has(.landing){overflow:auto}
  .explanation{order:2}.learning .pager{order:3}
  .learning .chapter{font-size:13px}.sentence{font-size:14px}
 }
+
+.token-split, .token-split .pieces {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .8em;
+}
+.token-split { flex-wrap: wrap; }
+.token-split strong { font-size: 1.1em; color: #1553c8; }
+.token-split strong:nth-child(2) { color: #b24a06; }
+.token-split strong:nth-child(3) { color: #037368; }
+.token-id h3 { margin: 0 0 .4em; color: #10274a; font-size: 1.1em; }

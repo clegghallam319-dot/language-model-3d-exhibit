@@ -341,7 +341,9 @@ function render(now = performance.now()) {
         activeIndex.value,
       )
     }
-    view = shotView(subject, view, now)
+    // Keep all keys within reach when freely comparing token IDs.
+    const wholeKeyboard = props.depth != null && state.stepId === 'input'
+    view = shotView(wholeKeyboard ? null : subject, view, now)
   }
   lastView = view
   yaw = view.yaw
