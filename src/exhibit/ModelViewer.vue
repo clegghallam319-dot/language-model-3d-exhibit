@@ -13,16 +13,19 @@ import poster from './overview.webp?inline'
 
 const props = defineProps({
   interaction: { type: Object, required: true },
+  depth: Number,
+  targetId: String,
+  allowPick: Boolean,
   tourSplit: Number,
   motion: { type: Boolean, default: true },
 })
 const guided = computed(() => props.tourSplit !== undefined)
-const emit = defineEmits(['navigate', 'available', 'manipulate'])
+const emit = defineEmits(['pick', 'navigate', 'available', 'manipulate'])
 const { state, dispatch } = props.interaction
 const overview = computed(() => state.stepId === 'intro')
 const target = ref(null),
   status = ref('loading'),
-  split = ref(props.tourSplit ?? (overview.value ? 100 : 42))
+  split = ref(props.depth ?? props.tourSplit ?? (overview.value ? 100 : 42))
 const zoom = ref(1),
   hot = ref(''),
   grabbed = ref(false),
@@ -195,13 +198,17 @@ function finishFlight() {
   style.removeProperty('transform')
   style.removeProperty('width')
   style.removeProperty('left')
-  if (overview.value || guided.value) {
+  if (overview.value || guided.value || props.depth != null) {
     running.value = false
     replayable.value = true
   }
   if (guided.value) {
     split.value = props.tourSplit
     autoSplit = true
+  }
+  if (props.depth != null) {
+    split.value = props.depth
+    splitShown = props.depth / 100
   }
   // The new framing must also be reached when a slow frame skipped the end of the transition.
   lastView = null
@@ -361,6 +368,7 @@ function render(now = performance.now()) {
     lastSplit = splitShown
   }
   renderer.render(scene, camera)
+  placeHint()
   if (overview.value && !flight) {
     // Project the right silhouette after rotating. Spread the names when
     // collapsed so their touch targets remain distinct.
@@ -508,7 +516,7 @@ function reset() {
   const angles = preset[state.stepId]
   yaw = angles[0]
   pitch = angles[1]
-  split.value = props.tourSplit ?? (overview.value ? 100 : 42)
+  split.value = props.depth ?? props.tourSplit ?? (overview.value ? 100 : 42)
   zoom.value = 1
   hot.value = ''
   spin.value = false
@@ -556,7 +564,11 @@ function pick(e) {
       if (canInspect.value && obj.userData.inspectIndex != null)
         return { type: 'inspect', value: obj.userData.inspectIndex }
       const a = obj.userData.action
-      if (a && overview.value === (a.type === 'step')) return a
+      if (a && overview.value === (a.type === 'step')) {
+        if (props.depth == null) return a
+        if (overview.value && props.depth > 0) return a
+        if (props.allowPick && a.type === 'select-item' && (!props.targetId || a.value === props.targetId)) return a
+      }
       obj = obj.parent
     }
     // A wrong choice in the output chart must not pick a correct one behind it.
@@ -621,6 +633,7 @@ function up(e) {
   if (!grabbed.value && e.type === 'pointerup') {
     const a = pick(e)
     if (a?.type === 'step') emit('navigate', a.value)
+    else if (a && props.depth != null) emit('pick', a.value)
     else if (a?.type === 'inspect') inspect(a.value)
     else if (a) dispatch(a.type, a.value)
   }
@@ -672,10 +685,15 @@ watch(
       elapsed = 0
       reset()
       zoomShown = 1
-      if (!guided.value && !overview.value && props.motion && status.value === 'ready') explain()
+      if (props.depth == null && !guided.value && !overview.value && props.motion && status.value === 'ready') explain()
       splitShown = split.value / 100
       if (pending) return beginFlight()
       if (guided.value) follow()
+    } else if (props.depth != null) {
+      if (flight) finishFlight()
+      split.value = props.depth
+      autoSplit = true
+      inspectWeight.value = id === 'attention'
     } else if (!internal) {
       const interrupted = !replayable.value
       takeOver()
@@ -776,9 +794,9 @@ onMounted(async () => {
     director = createDirector(scene, root, props.interaction)
     reset()
     if (!overview.value) follow()
-    if (overview.value && props.motion) splitShown = 0.4
+    if (props.depth == null && overview.value && props.motion) splitShown = 0.4
     status.value = 'ready'
-    if (!guided.value && !overview.value && props.motion && enterOnLoad) explain()
+    if (props.depth == null && !guided.value && !overview.value && props.motion && enterOnLoad) explain()
     refresh()
     resize()
   } catch (error) {
@@ -802,6 +820,24 @@ onBeforeUnmount(() => {
   renderer?.dispose()
   renderer?.forceContextLoss()
 })
+const hint = ref()
+const point = new T.Vector3()
+function placeHint() {
+  if (!hint.value) return
+  const object = root?.getObjectByName(props.targetId)
+  hint.value.hidden = !object || !!flight
+  if (!object || flight) return
+  point.set(0, state.stepId === 'input' ? 0.28 : 0.36, 0)
+  object.localToWorld(point).project(camera)
+  hint.value.style.left = (1 + point.x) * width / 2 + 'px'
+  hint.value.style.top = (1 - point.y) * height / 2 + 'px'
+}
+watch(() => [props.depth, props.targetId], () => {
+  if (props.depth == null || !display || pending || flight) return
+  split.value = props.depth
+  autoSplit = true
+  requestDraw()
+}, { flush: 'post' })
 defineExpose({ reset, prepare, pause, canInspect, activeIndex, inspect })
 </script>
 
@@ -827,9 +863,11 @@ defineExpose({ reset, prepare, pause, canInspect, activeIndex, inspect })
         @pointerleave="!drag && hover('')"
         @lostpointercapture="up"
       >
+        <button v-if="targetId && status === 'ready'" ref="hint" class="pick-hint"
+          @pointerdown.stop @pointerup.stop @click.stop="emit('pick', targetId)">点这里</button>
         <canvas aria-hidden="true" v-show="status === 'ready'" />
         <div
-          v-if="cue && status === 'ready'"
+          v-if="depth == null && cue && status === 'ready'"
           class="callout"
           :class="{ right: cue.right }"
           :data-part="cue.name"
@@ -888,7 +926,7 @@ defineExpose({ reset, prepare, pause, canInspect, activeIndex, inspect })
         </button>
       </div>
     </div>
-    <div class="viewer-bar" v-if="status === 'ready' && !guided" role="group" aria-label="模型控制">
+    <div class="viewer-bar" v-if="depth == null && status === 'ready' && !guided" role="group" aria-label="模型控制">
       <button
         class="spin"
         type="button"
@@ -929,7 +967,7 @@ defineExpose({ reset, prepare, pause, canInspect, activeIndex, inspect })
       </button>
     </div>
     <section
-      v-if="!overview && !guided && status === 'ready'"
+      v-if="depth == null && !overview && !guided && status === 'ready'"
       class="story"
       :class="{ 'in-progress': !replayable }"
       aria-label="分步拆解讲解"
