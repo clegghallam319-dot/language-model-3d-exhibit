@@ -9,6 +9,7 @@ import { createDirector, frameSubject, interpolate, projectCue } from './directo
 import { beat, duration, amountAt, stops, phaseAt, focusIndex, narration } from './dissection.js'
 import assets from './assets.json'
 import Icon from './Icon.vue'
+import { useEmbeddingGuide } from './embeddingGuide.js'
 import poster from './overview.webp?inline'
 
 const props = defineProps({
@@ -927,13 +928,10 @@ onBeforeUnmount(() => {
 })
 const hint = ref()
 const embedding = computed(() => props.depth != null && state.stepId === 'embedding')
-const suggested = computed(() => {
-  const tokens = props.interaction.stepItems.value
-  const current = props.interaction.selected.value
-  if (!state.vectorExpanded) return current
-  // Mark a different column, away from the raised vector.
-  return tokens[current.position < tokens.length / 2 ? tokens.length - 5 : 2]
-})
+const embeddingGuide = useEmbeddingGuide(props.interaction, embedding, detailMode, status)
+const suggested = computed(() =>
+  state.vectorExpanded ? embeddingGuide.value?.target : props.interaction.selected.value,
+)
 const point = new T.Vector3()
 function placeHint() {
   if (!hint.value || !embedding.value || !suggested.value) return
@@ -957,7 +955,7 @@ watch(
   },
   { flush: 'post' },
 )
-defineExpose({ reset, prepare, pause, canInspect, activeIndex, inspect, status, detailMode, toggleDetail })
+defineExpose({ reset, prepare, pause, canInspect, activeIndex, inspect, status, detailMode, toggleDetail, embeddingGuide })
 </script>
 
 <template>

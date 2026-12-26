@@ -6,25 +6,13 @@ import Icon from './exhibit/Icon.vue'
 import ModelViewer from './exhibit/ModelViewer.vue'
 import GuidedTour from './exhibit/GuidedTour.vue'
 import LessonPanel from './exhibit/LessonPanel.vue'
+import PlayPrompt from './exhibit/PlayPrompt.vue'
 import './hunyuan/measured.css'
 
 // The overview, tour, model and readouts share a single offline inference trace.
 const session = createMeasuredSession('intro')
 const { sample, state, stepItems, selected, attentionSources, generation, dispatch } = session
 const names = ['词元输入', '词元嵌入', '注意力机制', '前馈网络', '输出预测']
-const prompts = [
-  '一句话能拆成多少个词元？',
-  '怎样用编号找到一组数？',
-  '读到这里，能参考哪些内容？',
-  '数字为什么先变多，再变少？',
-  '换一个词，回答会怎样变？',
-]
-const stageHints = [
-  '点「展开」，查看前 6 个数。',
-  '点「门控」，看看每个数的变化。',
-  '点「投影」，回到 1024 维。',
-  '点「输入」，对照第一排和最后一排的数字。',
-]
 const chapter = computed(() => steps.findIndex(s => s.id === state.stepId))
 const overview = computed(() => state.stepId === 'intro')
 const touring = ref(false)
@@ -190,8 +178,8 @@ onBeforeUnmount(() => {
           >互动科普展
         </div>
         <h1 ref="heading" tabindex="-1">
-          <template v-if="recap">一块接一块，<br />回答就出来了</template
-          ><template v-else><em>AI</em> 是怎样<br />生成回答的？</template>
+          <template v-if="recap">接了三块，<br />看看你的回答</template
+          ><template v-else>晚饭吃什么<span class="pop-question">？</span><br />看 <em>AI</em> 怎么答<span class="pop-bang">！</span></template>
         </h1>
         <div class="conversation">
           <div class="utterance">
@@ -203,13 +191,17 @@ onBeforeUnmount(() => {
             <p class="answer-bubble">{{ state.reviewAnswer || exampleAnswer }}</p>
           </div>
         </div>
-        <p class="route hy-origin">实测数据来自腾讯混元 Hunyuan-0.5B-Instruct</p>
+        <div class="route hy-origin">
+          <p v-if="expanded">点一层，看看这碗面是怎么“想”出来的！</p>
+          <p v-else>从一个问号，到一碗面，中间发生了什么？</p>
+          <small>实测数据来自腾讯混元 Hunyuan-0.5B-Instruct</small>
+        </div>
         <div class="hero-actions">
           <button v-if="!expanded" class="start" @click="expanded = true">
             展开模型<Icon name="arrow" />
           </button>
           <button v-else class="start" @click="navigate('input')">
-            {{ recap ? '再探索一次' : '开始探索' }}<Icon name="arrow" />
+            {{ recap ? '再探索一次' : '从第一步开始' }}<Icon name="arrow" />
           </button>
           <button class="tour-entry" @click="startTour"><Icon name="play" />自动导览</button>
         </div>
@@ -222,16 +214,21 @@ onBeforeUnmount(() => {
           <span>0{{ chapter + 1 }}</span> / 05
         </div>
         <h1 tabindex="-1" ref="heading">{{ names[chapter] }}</h1>
-        <p>{{ prompts[chapter] }}</p>
         <button
           v-if="hasModel"
           class="focus-toggle"
+          :class="{ invited: viewer?.embeddingGuide?.invite }"
           :aria-pressed="inDetail"
           @click="viewer.toggleDetail()"
         >
+          <Icon v-if="viewer?.embeddingGuide?.invite" class="focus-arrow" name="arrow" />
           <Icon :name="inDetail ? 'shrink' : 'box'" />{{ inDetail ? '退出特写' : '拆解特写' }}
         </button>
       </header>
+      <PlayPrompt v-if="!inDetail" measured :step="state.stepId" :selected="selected.text" :token-id="selected.id" :expanded="state.vectorExpanded"
+        :comparison="viewer?.embeddingGuide"
+        :stage="state.stageIndex" :done="generation.finished" :has-words="!!state.generationIndex"
+        :food-selected="chapter === 2 && attentionSources[1].selected" />
       <div class="sentence" role="group" aria-label="点选问题中的词元">
         <template v-if="chapter !== 4">
           <button v-for="t in stepItems" :key="t.id" :aria-pressed="t.id === selected.id"
@@ -274,44 +271,6 @@ onBeforeUnmount(() => {
       <LessonPanel :session="session" :chapter="chapter" :focused="inDetail ? viewer.activeIndex : null"
         :can-inspect="!!viewer?.canInspect" @inspect="viewer.inspect($event)" @pause="viewer.pause()" />
       <div id="story-slot" :class="{ showing: inDetail }"></div>
-      <template v-if="!inDetail">
-        <section v-if="state.stepId === 'input'" class="task">
-          <div>
-            <b>找一找标点</b>
-            <p>点选问号或顿号，看看它们有没有自己的编号。</p>
-          </div>
-        </section>
-        <section v-else-if="state.stepId === 'embedding'" class="task" aria-live="polite">
-          <div v-if="!state.vectorExpanded">
-            <b>查找「{{ selected.text }}」</b>
-            <p>点蓝色标签，取出编号 {{ selected.tokenId }} 对应的一行。</p>
-          </div>
-          <div v-else>
-            <b>比较两组数</b>
-            <p>点原句里的「番茄」和「鸡蛋」，看哪些数变了。</p>
-          </div>
-        </section>
-        <section v-else-if="chapter === 2" class="task">
-          <div>
-            <b>试着往回读</b>
-            <p>从提问退回到食材，观察哪些连线消失了。</p>
-          </div>
-        </section>
-        <section v-else-if="chapter === 3" class="task" aria-live="polite">
-          <div>
-            <b>追踪「{{ selected.text }}」</b>
-            <p>{{ stageHints[state.stageIndex] }}</p>
-          </div>
-        </section>
-        <section v-else class="task">
-          <div>
-            <b>{{ generation.finished ? '换个接法' : '你来选下一个词元' }}</b>
-            <p>
-              {{ generation.finished ? '点撤回，重新选一个词元。' : '点柱子或下方按钮选词，查看下一轮概率。' }}
-            </p>
-          </div>
-        </section>
-      </template>
       <div class="pager">
         <button class="prev-step" @click="navigate(steps[chapter-1]?.id ?? 'intro')">
           <Icon name="back" />{{ names[chapter-1] ?? '模型总览' }}

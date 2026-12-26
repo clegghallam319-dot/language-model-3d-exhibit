@@ -1,0 +1,235 @@
+/* Shared by the hands-on lesson and the offline model measurements. */
+.landing .hero h1 em { color:#1159e4 }
+.landing .pop-question, .landing .pop-bang { display:inline-block; color:#e44933; transform:rotate(9deg) }
+.landing .pop-bang { color:#f39312; transform:rotate(7deg) }
+.hero .route.hy-origin { grid-column:1/-1; line-height:1.55; margin-top:clamp(12px,2.6vh,32px) }
+.hy-origin p { font-size:1.08em; font-weight:700; margin:0; color:#173f75 }
+.hy-origin small { display:block; font-size:.91em; color:#536c89; margin-top:.28em }
+.landing .hero-actions { margin-top:clamp(18px,3.15vh,42px) }
+.landing .hero .series { color:#1358d4 }
+.landing .hero .answer-bubble { background:#e4f1ff; color:#104db9 }
+.exhibition > .guide li b { color:#1454ca; margin-right:.65em }
+
+/* The prompt belongs to the left column. The model now extends to the bottom
+   of the page, while the explanation and navigation stay in the right column. */
+.learning:has(.play-prompt) {
+  grid-template-areas:'chapter sentence' 'action panel' 'lab panel' 'lab pager';
+  grid-template-rows:auto auto minmax(0,1fr) auto;
+}
+.learning .play-prompt {
+  --cue:#c43131;
+  --tint:#ffe7de;
+  --line:#ffc6ad;
+  justify-self:start;
+  display:flex;
+  align-items:center;
+  grid-area:action;
+  min-height:0;
+  gap:1em;
+  line-height:1.5;
+  padding:.55em 1.15em .55em .65em;
+  border:1px solid var(--line);
+  border-radius:16px;
+  background:linear-gradient(104deg,#fff6ec,#fffdf8);
+  color:#1a385e;
+  box-shadow:0 3px 0 #ffdcc54a;
+  font-size:1.08em;
+}
+.learning .play-prompt::before { content:none }
+.play-prompt.found {
+  --cue:#087052;
+  --tint:#d6f7df;
+  --line:#9edac9;
+  background:#f2fff8;
+  box-shadow:none;
+}
+.play-prompt .cue-lead {
+  color:var(--cue);
+  display:flex;
+  gap:.3em;
+  align-items:center;
+  flex:none;
+  white-space:nowrap;
+}
+.play-prompt .cue-lead svg {
+  color:var(--cue);
+  width:1.96em;
+  height:1.96em;
+  padding:.32em;
+  background:var(--tint);
+  border-radius:50%;
+}
+.learning .cue-lead b {
+  display:inline-block;
+  font-size:1.2em;
+  font-weight:850;
+  color:var(--cue);
+  letter-spacing:.035em;
+  transform-origin:50% 90%;
+}
+.play-prompt p { font-weight:600; text-wrap:pretty; margin:0 }
+.play-prompt strong { font-weight:800; color:#0c54c7 }
+@media (prefers-reduced-motion:no-preference) {
+  .learning .cue-lead b { animation:cue-wiggle 2.9s ease-in-out 2 .3s }
+  @keyframes cue-wiggle {
+    0%, 27%, 100% { transform:translateY(0) rotate(0) }
+    5%, 16% { transform:translateY(-.11em) rotate(-5deg) }
+    10%, 21% { transform:translateY(-.05em) rotate(4deg) }
+  }
+}
+.learning .chapter h1, .learning h2 { font-weight:800 }
+.learning h2 em { font-style:normal; font-weight:850; color:#c6382b; background:linear-gradient(transparent 78%,#ffe3aa 78%); border-radius:.1em }
+.learning .intro-copy p, .learning .hy-panel p { color:#294769; font-weight:500 }
+.intro-copy .quick-copy { display:none }
+@container panel (max-height:306px) and (min-height:165px) {
+  .learning .explanation .intro-copy .quick-copy {
+    display:block; font-size:.97em; margin-top:.06em; line-height:1.36; text-wrap:pretty;
+  }
+}
+@media(max-height:740px) and (orientation:portrait) {
+  .learning.hy .hy-panel { padding:.4em .7em; gap:.22em }
+  .learning.hy .hy-panel p { line-height:1.36 }
+  .learning.hy .hy-label.hy-scale { padding-top:.24em }
+  .learning.hy .hy-row { min-height:1.42em; line-height:1.39 }
+  .learning.hy .hy-panel .hy-note { padding:.25em .48em }
+  .learning.hy .hy-panel h2 { font-size:1.15em }
+}
+@media(max-height:620px) and (orientation:portrait) {
+  /* The question is repeated verbatim on the last step. Keep the answer,
+     model, controls and percentages visible together on very short screens. */
+  .learning.hy[data-experiment=output] .sentence { display:none }
+}
+@media(max-width:365px) and (orientation:portrait) {
+  .learning.hy .hy-panel { font-size:11.6px }
+  .learning.hy .hy-panel .hy-note { font-size:11px }
+  .learning.hy .hy-keygrid button { padding-block:.1em }
+  .learning.hy .hy-keygrid small { font-size:10.6px }
+  .learning.hy .hy-panel .hy-id { font-size:11.6px }
+}
+.learning .intro-copy b, .learning .hy-panel p b { font-weight:750; color:#1253c4 }
+.learning .insight { min-height:0; font-weight:550; color:#294769 }
+.learning .insight b, .learning .identity span:first-of-type b, .learning .hy-id b { color:#bd3429 }
+.learning .identity span { gap:.25em }
+.learning .identity { gap:.36em }
+.learning .token-grid small { font-weight:600 }
+.learning .token-grid button[aria-pressed=true] small { color:white }
+.learning .hy-panel h2 { line-height:1.4 }
+.learning .hy-label, .learning .lesson-head { font-weight:700 }
+@media(min-width:1100px) and (min-height:680px) {
+  .learning .intro-copy p, .learning .hy-panel p { font-size:1.06em; line-height:1.62 }
+  .learning .chart-title strong { font-size:1.05em }
+  .learning .explanation .key { font-size:.95em }
+  .learning .hy-panel { justify-content:safe center }
+}
+@media(max-width:1100px), (max-height:650px) {
+  .learning .play-prompt { font-size:1em; gap:.65em; padding:.44em .8em .44em .5em; border-radius:12px }
+}
+@media(max-width:1024px) and (orientation:portrait) {
+  .landing .hero .hy-origin, .landing .hero-actions { margin-top:0 }
+  .hero .hy-origin p { font-size:1em }
+  .hero .hy-origin small { font-size:.86em; margin-top:0 }
+  .learning:has(.play-prompt) {
+    grid-template-areas:'chapter' 'action' 'sentence' 'lab' 'panel' 'pager';
+    grid-template-rows:auto auto auto minmax(0,1fr) min(32dvh,390px) auto;
+  }
+  .learning.hy:has(.play-prompt) { grid-template-rows:auto auto auto minmax(0,1fr) min(34dvh,380px) auto }
+  .learning.hy:is([data-experiment=embedding],[data-experiment=attention],[data-experiment=ffn]):has(.play-prompt) {
+    grid-template-rows:auto auto auto minmax(0,1fr) min(37dvh,380px) auto;
+  }
+  .learning .play-prompt { padding:.36em .6em; gap:.55em; font-size:.98em; border-radius:10px }
+  .learning .cue-lead b { font-size:1.08em }
+  .play-prompt .cue-lead svg { width:1.65em; height:1.65em; padding:.22em }
+}
+@media(max-width:575px) and (orientation:portrait) {
+  .landing .hero h1 { font-size:min(7.3vw,38px) }
+  .learning .play-prompt { justify-self:stretch; gap:.45em; font-size:clamp(11px,3.15vw,14px) }
+  .learning .play-prompt p { font-size:1em; line-height:1.4 }
+  .learning .explanation .intro-copy h2 { font-size:1.13em }
+}
+@media(max-width:365px), (max-height:698px) and (orientation:portrait) {
+  .learning .play-prompt .cue-lead svg { display:none }
+  .learning .play-prompt { padding:.24em .48em; gap:.45em }
+  .landing .hero .hy-origin p { display:none }
+}
+@media(max-height:545px) and (orientation:landscape), (max-width:760px) and (orientation:landscape) {
+  .landing .hero .hy-origin p { display:none }
+  .landing .hero .hy-origin { margin-top:6px; font-size:12px }
+  .landing .hero-actions { margin-top:8px }
+  .landing .hero h1 { font-size:min(4.9vw,9vh); margin-block:0 8px }
+  .learning .play-prompt { gap:.5em; padding:.3em .52em; border-radius:8px }
+  .learning .play-prompt b { font-size:1.05em }
+  .learning .play-prompt p { font-size:.94em }
+  .learning .cue-lead svg { display:none }
+}
+
+/* The attention cue moves from the next card to the close-up control. */
+.learning .play-prompt.exploring {
+  --cue:#08725f;
+  --line:#96d7c8;
+  --tint:#d4f4e9;
+  background:linear-gradient(105deg,#effff8,#fcfffe);
+  box-shadow:none;
+}
+.learning .exploring .cue-lead b { animation:none }
+.learning .focus-toggle.invited {
+  position:relative;
+  color:#a63912;
+  border-color:#f0994d;
+  background:#fff4df;
+  box-shadow:0 3px 0 #f5d69b88;
+}
+.learning .focus-toggle.invited:hover { background:#ffe8c4 }
+.learning .focus-toggle .focus-arrow {
+  position:absolute;
+  right:calc(100% + .54em);
+  top:50%;
+  margin-top:-1em;
+  width:2em;
+  height:2em;
+  stroke-width:3.2;
+  color:#e45426;
+  pointer-events:none;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .learning .focus-arrow { animation:invite-detail 2.4s ease-in-out 3 }
+  @keyframes invite-detail {
+    0%, 28%, 56%, 100% { transform:translateX(0) }
+    14%, 42% { transform:translateX(.4em) }
+  }
+}
+@media (max-width:390px) {
+  .learning .focus-toggle .focus-arrow { font-size:.83em }
+}
+.hy .hy-source {
+  display:inline-flex;
+  align-items:center;
+  gap:.35em;
+  color:#104fc4;
+  font-weight:700;
+}
+.hy .hy-source:hover { text-decoration:underline }
+
+/* Keep the model and its caption visible together on compact displays. */
+@media (max-height:740px) and (orientation:portrait) {
+  .learning.hy:has(#story-slot.showing) .hy-paths { display:none }
+  .learning.hy:has(#story-slot.showing) .hy-panel { gap:1px; padding-block:3px }
+  .learning.hy:has(#story-slot.showing) .hy-note { padding-block:1px }
+}
+@media (max-height:445px) and (orientation:landscape) {
+  .learning.hy .hy-panel { gap:2px; padding:4px 6px; font-size:11px }
+  .learning.hy .hy-panel h2 { font-size:1.12em; line-height:1.2 }
+  .learning.hy .hy-panel p { line-height:1.22 }
+  .learning.hy .hy-panel .hy-note { padding:2px 4px }
+  .learning.hy .hy-keygrid button { min-height:2.7em; padding:1px }
+  .learning.hy .hy-id { min-height:1.7em; padding:1px }
+  .learning.hy .hy-row { min-height:1.45em; line-height:1.2; padding:0 }
+  .learning.hy .hy-bars { gap:1px }
+  .learning.hy .hy-scale { padding-top:1px }
+  .learning.hy .hy-paths { margin-bottom:1px }
+  .learning.hy .hy-paths button { min-height:2em }
+  .learning.hy:has(#story-slot.showing) .hy-paths { display:none }
+}
+@media (max-height:350px) and (orientation:landscape) {
+  .learning.hy:has(#story-slot.showing) .hy-panel > p:first-of-type { display:none }
+  .learning.hy .hy-panel > .hy-note { display:none }
+}
