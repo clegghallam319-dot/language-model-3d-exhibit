@@ -1,4 +1,13 @@
 // 教学参数由 JSON 提供，矩阵的每一行对应一个输出维度。
+const twoDecimals = new Intl.NumberFormat('zh-CN', {
+  useGrouping: false, minimumFractionDigits: 2, maximumFractionDigits: 2,
+})
+// The lesson matrices have at most four significant decimal places in the
+// output. Remove floating-point noise only when displaying a number.
+export function formatValue(value) {
+  return twoDecimals.format(Math.abs(value) < 0.005 ? 0 : Number(value.toFixed(10)))
+}
+
 function linear(input, layer) {
   return layer.weights.map((row, i) =>
     row.reduce((sum, weight, j) => sum + weight * input[j], layer.bias[i]))

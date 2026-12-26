@@ -1,3 +1,5 @@
+import { percent } from '../state/probability.js'
+import { formatValue } from '../state/lesson.js'
 // Slider stops and narration use the same coordinate, including when scrubbing backwards.
 export const stops = [28, 63, 100]
 export const beat = 3100
@@ -13,6 +15,7 @@ export function amountAt(ms) {
 // Use the same index in the lesson chart, narration, focus ring and camera.
 export function focusIndex(session, phase, chosen) {
   const { stepId, vectorExpanded } = session.state
+  if (stepId === 'attention' && phase === 1 && chosen != null) return chosen
   if (stepId === 'embedding' && vectorExpanded && phase === 2) {
     const row = session.vector.value
     return chosen ?? row.reduce((best, n, i) => (Math.abs(n) > Math.abs(row[best]) ? i : best), 0)
@@ -68,7 +71,7 @@ export function narration(session, inspectWeight = false, index = null) {
             : '第 ' +
               (index + 1) +
               ' 个数是 ' +
-              numbers[index].toFixed(2) +
+              formatValue(numbers[index]) +
               '，' +
               (numbers[index] < 0
                 ? '从零面向下延伸。'
@@ -92,13 +95,21 @@ export function narration(session, inspectWeight = false, index = null) {
         ],
         [
           '分权重',
-          inspectWeight
+          index != null
             ? '读到「' +
               item.text +
-              '」时，它自身占 ' +
-              sources.find((s) => s.selected).weight +
-              '%。仅当前位置和前文参与计算。'
-            : '亮弧越长、连线越粗，权重越大。「' + strongest.text + '」占 ' + strongest.weight + '%。',
+              '」，给「' +
+              sources[index].text +
+              '」分配了 ' +
+              sources[index].weight +
+              '% 的注意力。'
+            : inspectWeight
+              ? '读到「' +
+                item.text +
+                '」时，它自身占 ' +
+                sources.find((s) => s.selected).weight +
+                '%。仅当前位置和前文参与计算。'
+              : '亮弧越长、连线越粗，权重越大。「' + strongest.text + '」占 ' + strongest.weight + '%。',
         ],
         ['汇集', '把可见片段的值向量分别乘以权重，再相加，得到当前位置的结果。'],
       ]
@@ -114,10 +125,10 @@ export function narration(session, inspectWeight = false, index = null) {
             ? '第 ' +
               (index + 1) +
               ' 个数是 ' +
-              expanded[index].toFixed(2) +
+              formatValue(expanded[index]) +
               '。' +
               (expanded[index] < 0 ? 'ReLU 把负数变成 0。' : 'ReLU 保留非负数，数值不变。') +
-              '点彩条比较其他数。'
+              '点表格比较其他数。'
             : negative
               ? '沿平行线逐项比较，ReLU 把 ' + negative + ' 个负数变为零，保留正数。'
               : 'ReLU 把负数变为零。这一组没有负数，所以数值保持不变。',
@@ -129,9 +140,9 @@ export function narration(session, inspectWeight = false, index = null) {
       const frame = session.generation.value.next
       if (!frame)
         return [
-          ['结束', '预设回答已生成完毕，句号也占一个词元。'],
+          ['结束', '生成了 ' + session.generation.value.generated.length + ' 个词元，最后一个是结束标点。'],
           ['回看', '每一步都把已生成的文字接回上下文，再预测下一块。'],
-          ['看整句', '碗面是整句话的视觉示意。点时间轴可以回到任意一步。'],
+          ['看整句', '菜品是回答的视觉示意。点生成路径中的词元，回到那一步重新选。'],
         ]
       return [
         ['列候选', '根据提问和已生成的文字，预测接下来可能出现的词元。'],
@@ -142,10 +153,10 @@ export function narration(session, inspectWeight = false, index = null) {
             : '「' +
               frame.candidates[index].text +
               '」的示例概率为 ' +
-              frame.candidates[index].weight +
-              '%。长刻度间隔 10 个百分点。',
+              percent(frame.candidates[index]) +
+              '。长刻度间隔 10 个百分点。',
         ],
-        ['接回去', '本轮预选「' + frame.selected + '」。点蓝柱接上它，再用新的上下文预测下一块。'],
+        ['接回去', '本轮「' + frame.selected + '」概率最高。任选一个词元接回原句，再预测下一块。'],
       ]
     }
     default:

@@ -23,7 +23,9 @@ export async function loadRoot(asset) {
   const loader = new GLTFLoader()
   let scene
   if (inline?.dataset.url === asset.url) {
-    const bytes = Uint8Array.from(atob(inline.textContent), (c) => c.charCodeAt(0))
+    const bytes = Uint8Array.fromBase64
+      ? Uint8Array.fromBase64(inline.textContent)
+      : Uint8Array.from(atob(inline.textContent), (c) => c.charCodeAt(0))
     scene = (await loader.parseAsync(bytes.buffer, '')).scene
   } else {
     const url = new URL(asset.url, new URL(import.meta.env.BASE_URL, document.baseURI)).href

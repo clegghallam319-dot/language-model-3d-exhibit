@@ -202,8 +202,26 @@ function layer(id, i) {
     for (let k = 0; k < 2; k++) {
       const z = (k === 0 ? -1 : 1) * 1.36
       ring(deck, dark ? light : silver, 0.085, 0.012, sign * 2.74, 0.07, z)
-      disc(deck, dark ? white : rim, 0.048, 0.018, sign * 2.74, 0.072, z)
+      disc(deck, dark ? white : rim, 0.06, 0.018, sign * 2.74, 0.072, z)
+      block(deck, navy, 0.077, 0.004, 0.014, sign * 2.74, 0.082, z).rotation.y =
+        ((sign + 0.5 * k) * Math.PI) / 4
+      block(deck, dark ? sky : silver, 0.012, 0.006, 0.32, sign * 2.841, 0.065, z - Math.sign(z) * 0.24)
     }
+    // Recessed side grille along the exposed edge, with two power contacts.
+    block(body, navy, 0.021, 0.071, 0.81, sign * 3.096, -0.124, -0.61)
+    for (let k = 0; k < 8; k++)
+      block(
+        body,
+        k === 0 || k === 7 ? honey : silver,
+        0.024,
+        0.049,
+        0.03,
+        sign * 3.1,
+        -0.124,
+        -0.943 + k * 0.094,
+      )
+    for (let k = 0; k < 2; k++)
+      block(deck, dark ? sky : silver, 0.012, 0.005, 1.65, sign * (2.799 + k * 0.044), 0.065, 0)
   }
   // A small five-position marker on the exposed long edge also identifies the layer from the side.
   for (let k = 0; k < 5; k++)
@@ -228,6 +246,14 @@ const plane = group(embed, 'zero_plane', 0, 0.52, 0)
 plate(plane, 'zero', glass, 5.45, 2.88, 0.045, 0.19, 0)
 for (let i = 0; i < lesson.tokens.length; i++)
   block(plane, white, 0.009, 0.008, 2.57, (i - 6) * 0.406, 0.024, 0)
+for (const sign of [-1, 1]) {
+  block(plane, silver, 0.042, 0.039, 2.49, sign * 2.673, 0, 0)
+  for (let j = 0; j < 4; j++) {
+    const z = (j - 1.5) * 0.654
+    for (let k = 0; k <= j; k++)
+      block(plane, blue, 0.083, 0.01, 0.018, sign * 2.606, 0.027, z + (k - j / 2) * 0.045)
+  }
+}
 batch(plane)
 for (const [i, token] of lesson.tokens.entries()) {
   const col = group(embed, 'row_' + token.position, (i - 6) * 0.406, 0.52, 0)
@@ -258,6 +284,20 @@ for (const [i, s] of lesson.attention.segments.entries()) {
   ring(port, white, 0.243, 0.014, 0, 0.275, 0)
 }
 const query = group(attention, 'query', 0, 0.48, -0.59)
+// Reference marks at ten degree intervals on the fixed collector sleeve.
+for (let j = 0; j < 36; j++) {
+  const a = (j * Math.PI) / 18
+  block(
+    query,
+    j % 3 === 0 ? honey : silver,
+    j % 3 === 0 ? 0.083 : 0.04,
+    0.02,
+    0.017,
+    0.79 * Math.cos(a),
+    -0.291,
+    -0.79 * Math.sin(a),
+  ).rotation.y = a
+}
 disc(query, navy, 0.69, 0.072, 0, -0.37, 0)
 for (let k = 0; k < 3; k++) {
   ring(query, [light, white, sky][k], 0.44 + k * 0.15, 0.025, 0, -0.308 + k * 0.04, 0)
@@ -286,6 +326,18 @@ const paths = group(ffn, 'connections')
 let prev = []
 for (const [i, n] of sets.entries()) {
   const bank = group(ffn, 'stage_' + i, (i - 1.5) * 1.4, 0.076, 0)
+  // The fixed socket bed records the channel order under the lifted banks.
+  const bed = group(parts.ffn.deck, 'socket_bed_' + i, bank.position.x, 0.068, 0)
+  block(bed, silver, 0.466, 0.009, n * 0.508, 0, 0, 0)
+  block(bed, navy, 0.422, 0.011, n * 0.508 - 0.042, 0, 0.003, 0)
+  for (let j = 0; j < n; j++) {
+    const z = (j - (n - 1) / 2) * 0.508
+    for (const sign of [-1, 1]) {
+      block(bed, sign > 0 ? honey : light, 0.077, 0.012, 0.04, sign * 0.23, 0.007, z)
+      block(bed, sky, 0.011, 0.009, 0.19, sign * 0.24, 0.003, z + 0.126)
+    }
+  }
+  batch(bed)
   const points = []
   for (let j = 0; j < n; j++) {
     const z = (j - (n - 1) / 2) * 0.508,
@@ -338,6 +390,8 @@ for (const sign of [-1, 1]) {
 batch(halo)
 const bowl = add(output, makeBowl(), 'noodle_bowl', 0, 0.145, 0)
 bowl.scale.setScalar(1.18)
+const dish = add(output, makeBowl(true), 'tomato_plate', 0, -0.14, 0)
+dish.scale.setScalar(0.001)
 for (let i = 0; i < 3; i++) {
   const pad = group(output, 'candidate_' + i, (i - 1) * 1.74, 0.078, 0.75)
   plate(pad, 'bar_' + i, i ? sky : blue, 1.45, 0.97, 0.63, 0.14, 0.325)

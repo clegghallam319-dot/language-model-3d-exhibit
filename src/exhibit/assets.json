@@ -2,12 +2,12 @@
   "language_model": {
     "assetId": "language_model",
     "url": "models/language-model.glb",
-    "bytes": 3042072,
+    "bytes": 3644504,
     "unit": "m",
     "up": "+Y",
     "front": "+Z",
     "size": [
-      6.212,
+      6.224,
       8.698,
       3.692
     ]
@@ -15,12 +15,12 @@
   "attention": {
     "assetId": "attention",
     "url": "models/attention.glb",
-    "bytes": 478696,
+    "bytes": 526712,
     "unit": "m",
     "up": "+Y",
     "front": "+Z",
     "size": [
-      6.212,
+      6.224,
       1.38,
       3.692
     ]

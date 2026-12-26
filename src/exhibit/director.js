@@ -1,4 +1,7 @@
 import * as T from 'three'
+import { percent } from '../state/probability.js'
+import { formatValue } from '../state/lesson.js'
+import { mealFor } from '../state/continuations.js'
 
 const vec = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
 const clamp = T.MathUtils.clamp
@@ -44,7 +47,10 @@ function highlighting(scene) {
   const startRing = new T.Mesh(new T.TorusGeometry(0.225, 0.012, 10, 64).rotateX(Math.PI / 2), lit)
   const wire = new T.Mesh(new T.CylinderGeometry(0.014, 0.014, 1, 12), lit)
   const arrow = new T.Mesh(new T.ConeGeometry(0.059, 0.13, 16), lit)
-  const light = new T.Mesh(new T.SphereGeometry(0.036, 12, 10), new T.MeshBasicMaterial({ color: 0xfff7bd }))
+  const light = new T.Mesh(
+    new T.SphereGeometry(0.036, 12, 10),
+    new T.MeshBasicMaterial({ color: 0xfff7bd }),
+  )
   const up = vec(0, 1, 0)
   pair.add(startRing, wire, arrow, light)
   scene.add(pair)
@@ -213,7 +219,7 @@ export function createDirector(scene, root, session) {
         const tip = world(col, 0, bar.position.y * 2, bar.position.z)
         return close(
           'component',
-          '第 ' + (k + 1) + ' 维 · ' + values[k].toFixed(2),
+          '第 ' + (k + 1) + ' 维 · ' + formatValue(values[k]),
           tip,
           'cap',
           world(col, 0, bar.position.y * 2, bar.position.z + (k > 1 ? 0.248 : -0.248)),
@@ -229,7 +235,8 @@ export function createDirector(scene, root, session) {
       case 'attention': {
         const sources = session.attentionSources.value
         const strong = sources.reduce((a, b) => (a.weight >= b.weight ? a : b))
-        const chosen = i === 1 && !inspectWeight ? strong : sources.find((s) => s.selected)
+        const chosen =
+          sources[index] ?? (i === 1 && !inspectWeight ? strong : sources.find((s) => s.selected))
         const port = node(chosen.itemId)
         const center = node('query')
         if (i === 0) {
@@ -253,7 +260,10 @@ export function createDirector(scene, root, session) {
           const at = world(port, 0, 0.3, 0)
           return close(
             'weight',
-            (inspectWeight ? '当前权重' : '最大权重') + ' · ' + chosen.weight + '%',
+            (index != null ? '来源权重' : inspectWeight ? '当前权重' : '最大权重') +
+              ' · ' +
+              chosen.weight +
+              '%',
             at,
             'ring',
             world(port, at.x > 0 ? 0.48 : -0.48, 0.3, 0),
@@ -303,7 +313,7 @@ export function createDirector(scene, root, session) {
           const unit = node('unit_2_' + j)
           const from = world(node('unit_1_' + j))
           const to = world(unit)
-          const caption = groups[1][j].toFixed(2) + ' → ' + groups[2][j].toFixed(2)
+          const caption = formatValue(groups[1][j]) + ' → ' + formatValue(groups[2][j])
           const comparison = close(
             'relu',
             caption,
@@ -339,21 +349,28 @@ export function createDirector(scene, root, session) {
       case 'output': {
         const frame = session.generation.value.next
         if (!frame) {
-          const bowl = node('noodle_bowl')
-          const layer = node(['noodle_broth', 'noodle_strands', 'noodle_yolk'][i])
-          const at = world(bowl, 0, 0.58 + layer.position.y, 0)
+          const meal = mealFor(session.generation.value.text)
+          const plated = meal === 'plate'
+          const bowl = node(plated ? 'tomato_plate' : 'noodle_bowl')
+          const middle = meal === 'noodles' ? 'noodle_strands' : 'noodle_broth'
+          const layer = node(
+            plated
+              ? ['dish_sauce', 'dish_curd', 'dish_skin'][i]
+              : ['noodle_broth', middle, node('noodle_yolk').visible ? 'noodle_yolk' : 'noodle_onion'][i],
+          )
+          const at = world(bowl, 0, (plated ? 0.31 : 0.73) + layer.position.y, 0)
           const pin = at.clone().add(vec(0.86, 0, 0))
           return close(
             ['bowl', 'noodles', 'answer'][i],
-            ['句号 · 生成结束', '面条 · 词元串联', '完整回答'][i],
+            ['标点 · 生成结束', '重读上下文', '完整回答'][i],
             at,
             'ring',
             pin,
-            vec(0, 0.97 + split * 1.15, 0),
+            vec(0, (plated ? 0.54 : 0.97) + split * 1.15, 0),
             5.77,
             4.87,
             [0.17, -0.24, 0.42][i],
-            [0.59, 0.32, 0.42][i],
+            (plated ? [0.81, 0.52, 0.59] : [0.59, 0.32, 0.42])[i],
             round(i === 2 ? 0.89 : 1.14),
           )
         }
@@ -380,7 +397,7 @@ export function createDirector(scene, root, session) {
         if (i === 1)
           return close(
             'probability',
-            '示例概率 · ' + frame.candidates[chosen].weight + '%',
+            '示例概率 · ' + percent(frame.candidates[chosen]),
             tip,
             'plinth',
             tip.clone().add(vec(chosen === 0 ? -0.709 : 0.709, 0, 0.3)),

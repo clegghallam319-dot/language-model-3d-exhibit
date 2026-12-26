@@ -55,18 +55,23 @@ def record(page):
         page.mouse.click(*point(selector))
         page.clock.fast_forward(60)
 
+    def glide(frames=12):
+        for _ in range(frames):
+            capture(ticks=2, elapsed=83)
+
     def chapter(name):
         print('Recording', name, flush=True)
         click('[data-layer="input"]' if name == 'input' else '.next-step')
-        page.locator(f'.lm-scenes[data-scene="{name}"]').wait_for()
+        page.locator(f'.explanation[data-topic="{name}"]').wait_for()
         page.locator('.viewer[data-model-state="ready"]').wait_for()
-        if name == 'input':
-            page.locator('.token-figure[data-asset-state="loaded"]').wait_for()
         viewer = page.locator('.viewer')
         # Keep both camera transitions and the reading pauses in the recording.
         first = name == 'input'
         for _ in range(42 if first else 48):
             capture(ticks=1, elapsed=42)
+        assert viewer.get_attribute('data-motion') == 'idle', name
+        hold(1.15)
+        click('.focus-toggle')
         assert viewer.get_attribute('data-motion') == 'explain', name
         for i in range(3):
             for _ in range(18):
@@ -85,68 +90,78 @@ def record(page):
             capture()
         page.mouse.up()
 
-    def slide(target, steps):
-        slider = page.locator('.viewer-bar input')
-        x, y = point('.viewer-bar input', 0)
-        width = slider.bounding_box()['width']
-        handle = x + 8.5 + (width - 17) * int(slider.input_value()) / 100
-        drag((handle, y), (x + (width - 1 if target else 1), y), steps)
-        assert int(slider.input_value()) == target
-
     print('Recording overview', flush=True)
-    for _ in range(10):
+    for _ in range(6):
         page.clock.fast_forward(60)
-    hold(2.5)
+    hold(2.1)
+    click('.start')
+    for _ in range(20):
+        capture()
+    hold(1.4)
     x, y = point('.viewport')
-    drag((x, y), (x + 84, y + 10), 21)
-    hold(.6)
-
+    drag((x, y), (x + 48, y + 6), 18)
+    hold(.7)
     chapter('input')
     click('[data-item-id="token-04"]')
-    assert page.get_by_test_id('token-text').inner_text() == '鸡蛋'
-    for _ in range(11):
-        capture(ticks=2, elapsed=83)
-    hold(1.2)
-
+    assert page.locator('.identity strong').inner_text() == '鸡蛋'
+    glide()
+    hold(1.35)
     chapter('embedding')
-    assert page.locator('[data-row="109"]').get_attribute('aria-pressed') == 'true'
-    click('.vector-bars>div:nth-child(2) .probe')
-    for _ in range(11):
-        capture(ticks=2,elapsed=83)
-    hold(1.1)
-
+    assert '109' in page.locator('.lookup-example').inner_text()
+    click('.vector-plot button:nth-child(2)')
+    glide()
+    hold(1.25)
+    click('.pin')
+    click('.sentence button:nth-child(3)')
+    glide()
+    hold(1.65)
     chapter('attention')
-    for idx, weights in ((1, ['40%', '60%', '0%', '0%']), (3, ['15%', '45%', '20%', '20%'])):
+    for idx, weights in ((1,['40%','60%','–','–']),(3,['15%','45%','20%','20%'])):
         click(f'[data-source-id="segment-{idx}"]')
-        assert page.locator('.graph-node span').all_inner_texts() == weights
-        for _ in range(15):
-            capture(ticks=2, elapsed=83)
-        hold(1.9)
-    chapter('ffn')
-    assert page.locator('[data-stage="3"]').get_attribute('aria-pressed') == 'true'
-    hold(1.1)
-
-    click('[data-stage="2"]')
-    for _ in range(13):
-        capture(ticks=2,elapsed=83)
-    hold(.8)
-    click('.vector-bars>div:nth-child(3) .probe')
-    for _ in range(11):
-        capture(ticks=2,elapsed=83)
+        assert page.locator('.heat-row.current .weight').all_inner_texts()==weights
+        glide()
+        hold(1.55)
+    click('.heat-row.current button.weight:nth-child(3)')
+    glide()
     hold(1.4)
-
+    chapter('ffn')
+    assert page.locator('[data-stage="3"]').get_attribute('aria-pressed')=='true'
+    click('.network-grid>div:nth-child(2) button:nth-child(3)')
+    glide()
+    assert page.locator('.network-grid .inspected').all_inner_texts() == ['-1.02','0']
+    hold(1.45)
     chapter('output')
-    count = page.locator('[data-frame]').count()
-    for i in range(count):
-        click('.forward')
-        for _ in range(11):
-            capture(ticks=2,elapsed=85)
-        hold(.42 if i < count - 1 else 1.45)
-    assert page.locator('.final-answer').inner_text() == '可以做一碗番茄鸡蛋面。'
-    slide(100, 24)
-    for _ in range(5):
-        capture(ticks=2,elapsed=85)
-    hold(3)
+    click('.focus-toggle')
+    glide(10)
+    x,y=point('#temperature',1/3)
+    drag((x,y),point('#temperature',.96),20)
+    glide(5)
+    hold(1.6)
+    click('.reset-temp')
+    glide(5)
+    for i in range(8):
+        click('.answer-options button:first-child')
+        glide(9)
+        hold(.39 if i < 7 else 1.65)
+    assert page.locator('.live-answer strong').inner_text() == '可以做一碗番茄鸡蛋面。'
+    click('.history button:nth-child(4)')
+    glide(9)
+    hold(1.2)
+    for i in (3,1,1,1):
+        click(f'.answer-options button:nth-child({i})')
+        glide(9)
+        hold(.48)
+    assert page.locator('.live-answer strong').inner_text() == '可以做一道番茄炒蛋。'
+    hold(1.5)
+    click('.focus-toggle')
+    click('.beats button:nth-child(4)')
+    glide(14)
+    hold(1.6)
+    click('.next-step')
+    for _ in range(32):
+        capture()
+    assert page.locator('.answer-bubble').inner_text() == '可以做一道番茄炒蛋。'
+    hold(2.6)
     assert not errors, errors
     return frames
 
@@ -154,7 +169,7 @@ def record(page):
 def save(frames, executable):
     DEST.parent.mkdir(exist_ok=True)
     command = [executable, '-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', str(FPS),
-               '-vcodec', 'mjpeg', '-i', 'pipe:0', '-an', '-c:v', 'libx264', '-crf', '16',
+               '-vcodec', 'mjpeg', '-i', 'pipe:0', '-an', '-c:v', 'libx264', '-crf', '18',
                '-preset', 'fast', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(DEST)]
     with subprocess.Popen(command, stdin=subprocess.PIPE) as writer:
         for frame, ticks in frames:

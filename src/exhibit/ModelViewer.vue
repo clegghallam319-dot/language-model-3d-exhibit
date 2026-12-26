@@ -19,6 +19,9 @@ const props = defineProps({
   motion: { type: Boolean, default: true },
 })
 const guided = computed(() => props.tourSplit !== undefined)
+// Manual exploration and the three close-ups share a single WebGL context.
+const detailMode = ref(false)
+const story = ref()
 const emit = defineEmits(['pick', 'navigate', 'available', 'manipulate'])
 const { state, dispatch } = props.interaction
 const overview = computed(() => state.stepId === 'intro')
@@ -33,7 +36,11 @@ const anchors = ref([])
 const inspectWeight = ref(false)
 const picked = ref(null)
 const activeIndex = computed(() =>
-  focusIndex(props.interaction, phase.value, picked.value?.step === state.stepId ? picked.value.index : null),
+  focusIndex(
+    props.interaction,
+    phase.value,
+    picked.value?.step === state.stepId ? picked.value.index : null,
+  ),
 )
 const cues = computed(() => narration(props.interaction, inspectWeight.value, activeIndex.value))
 const canInspect = computed(
@@ -41,8 +48,9 @@ const canInspect = computed(
     status.value === 'ready' &&
     !guided.value &&
     ((state.stepId === 'embedding' && state.vectorExpanded) ||
-      (props.depth == null && state.stepId === 'ffn' && state.stageIndex === 2) ||
-      (props.depth == null && state.stepId === 'output' && !!props.interaction.generation.value.next)),
+      state.stepId === 'attention' ||
+      state.stepId === 'ffn' ||
+      (state.stepId === 'output' && !!props.interaction.generation.value.next)),
 )
 const phase = computed(() => phaseAt(split.value))
 const flying = ref(false)
@@ -57,12 +65,14 @@ const lerp = T.MathUtils.lerp
 const smooth = T.MathUtils.smoothstep
 const cue = ref(null)
 const tracking = ref(true)
-let director, lastView, shot, manual
+let director, lastView, shot, manual, returning
 function follow() {
+  returning = null
   manual = null
   tracking.value = true
 }
 function freeView() {
+  returning = null
   if (lastView) manual = { ...lastView, zoom: zoomShown }
   tracking.value = false
   shot = null
@@ -98,7 +108,7 @@ const preset = {
   input: [0.2, 0.81],
   embedding: [0.35, 0.56],
   attention: [0.14, 0.455],
-  ffn: [0.23, 0.79],
+  ffn: [0.12, 1.04],
   output: [0.29, 0.49],
 }
 const clamp = T.MathUtils.clamp
@@ -273,8 +283,8 @@ function frameFlight(view) {
     display.pose(f.spread, f.hot, f.elapsed / 1500, yaw)
     display.depart(p)
   } else {
-    f.visibleDetail = leaving || f.back ? f.detail : 0
-    display.pose(f.visibleDetail * unfold, '', 0, yaw)
+    f.visibleDetail = (leaving || f.back ? f.detail : (props.depth ?? props.tourSplit ?? 0) / 100) * unfold
+    display.pose(f.visibleDetail, '', 0, yaw)
   }
   display.fold(f.focus, assembly ? 1 - smooth(p, 0.54, 0.83) : unfold)
   if (!assembly || p > 0.54) renderer.shadowMap.needsUpdate = true
@@ -324,7 +334,9 @@ function render(now = performance.now()) {
           (bowl ? 0.84 : 0.24 + 0.6 * smooth(splitShown, 0, 0.42)) + (bowl ? extra * 1.23 : extra * 0.35),
       }[state.stepId]
   let view = { x: 0, y: center, z: 0, size: viewHeight(center), yaw, pitch }
-  const pulseTime = !props.motion ? 0.26 : (replayable.value ? clamp(now - started, 0, 4200) : elapsed) / 1450
+  const pulseTime = !props.motion
+    ? 0.26
+    : (replayable.value ? clamp(now - started, 0, 4200) : elapsed) / 1450
   let subject = null
   if (flight) frameFlight(view)
   else {
@@ -341,8 +353,16 @@ function render(now = performance.now()) {
       )
     }
     // Keep all keys within reach when freely comparing token IDs.
-    const showAll = props.depth != null && ['input', 'embedding', 'attention', 'ffn'].includes(state.stepId)
-    view = shotView(showAll ? null : subject, view, now)
+    if (props.depth != null && !detailMode.value) subject = null
+    if (returning && props.motion) {
+      const fraction = (now - returning.start) / 680
+      view = interpolate(
+        returning.from,
+        { ...view, yaw: preset[state.stepId][0], pitch: preset[state.stepId][1] },
+        fraction,
+      )
+      if (fraction >= 1) returning = null
+    } else view = shotView(subject, view, now)
   }
   lastView = view
   yaw = view.yaw
@@ -431,9 +451,9 @@ function tick(now) {
       }
     }
   }
-  if (!guided.value && !overview.value && target.value) {
+  if (story.value) {
     const fraction = Math.min(1, elapsed / duration)
-    target.value.closest('.viewer')?.style.setProperty('--story-progress', fraction)
+    story.value.style.setProperty('--story-progress', fraction)
   }
   const delta = replayable.value ? split.value / 100 - splitShown : 0
   const dz = zoom.value - zoomShown
@@ -453,7 +473,7 @@ function tick(now) {
 }
 function pause() {
   // There is no resume button on the home screen.
-  if (flight?.back) finishFlight()
+  if (flight?.back || (flight && props.depth != null)) finishFlight()
   running.value = false
   time = 0
 }
@@ -477,6 +497,10 @@ function explain() {
     inspectWeight.value = false
     if (state.stepId === 'embedding' && !state.vectorExpanded) dispatch('toggle-vector')
     elapsed = 0
+    if (state.stepId === 'ffn' && state.stageIndex) {
+      narratedStage = 0
+      dispatch('seek', 0)
+    }
     reset()
     follow()
     shot = null
@@ -491,15 +515,58 @@ function showPart(i) {
   dispatch('pause')
   takeOver()
   separate(stops[i])
-  if (state.stepId === 'ffn') dispatch('seek', i + 1)
+  elapsed = (i + 1) * beat
+  if (state.stepId === 'ffn' && state.stageIndex !== i + 1) {
+    narratedStage = i + 1
+    dispatch('seek', i + 1)
+  }
   if (state.stepId === 'embedding' && !state.vectorExpanded) dispatch('toggle-vector')
+}
+function scrub(event) {
+  const amount = event.target.valueAsNumber
+  dispatch('pause')
+  separate(amount, false)
+  if (state.stepId === 'ffn') {
+    const stage = amount ? phaseAt(amount) + 1 : 0
+    if (state.stageIndex !== stage) {
+      narratedStage = stage
+      dispatch('seek', stage)
+    }
+  }
 }
 function inspect(index) {
   if (!canInspect.value) return
+  if (state.stepId === 'attention' && props.interaction.attentionSources.value[index]?.masked !== false)
+    return
+  if (props.depth != null) detailMode.value = true
   showPart(state.stepId === 'embedding' ? 2 : 1)
   picked.value = { step: state.stepId, index }
   started = performance.now()
   requestDraw(2050)
+}
+function toggleDetail(enabled = !detailMode.value) {
+  if (overview.value || guided.value || status.value !== 'ready') return
+  takeOver()
+  detailMode.value = enabled
+  if (enabled) {
+    if (props.motion) explain()
+    else showPart(0)
+  } else {
+    reset()
+    if (lastView && props.motion) {
+      returning = { start: performance.now(), from: lastView }
+      requestDraw(740)
+    }
+  }
+}
+function restoreView() {
+  if (detailMode.value) {
+    zoom.value = 1
+    const selection = picked.value
+    showPart(phase.value)
+    picked.value = selection
+    shot = null
+  } else toggleDetail(false)
 }
 function toggleSpin() {
   takeOver()
@@ -508,6 +575,7 @@ function toggleSpin() {
   requestDraw()
 }
 function reset() {
+  returning = null
   picked.value = null
   inspectWeight.value = false
   takeOver()
@@ -562,14 +630,21 @@ function pick(e) {
     let obj = hit.object
     while (obj && obj !== root) {
       if (!obj.visible) break
-      if (canInspect.value && obj.userData.inspectIndex != null)
+      if (
+        canInspect.value &&
+        obj.userData.inspectIndex != null &&
+        (props.depth == null ||
+          state.stepId === 'embedding' ||
+          (state.stepId === 'ffn' && state.stageIndex === 2 && obj.userData.action?.value === 2))
+      )
         return { type: 'inspect', value: obj.userData.inspectIndex }
       const a = obj.userData.action
       if (a && overview.value === (a.type === 'step')) {
         if (props.depth == null) return a
         if (state.stepId === 'output' && a.type === 'choose') return a
-        if (overview.value && props.depth > 0) return a
-        if (props.allowPick && (a.type === 'select-item' || (state.stepId === 'ffn' && a.type === 'seek'))) return a
+        if (overview.value) return a
+        if (props.allowPick && (a.type === 'select-item' || (state.stepId === 'ffn' && a.type === 'seek')))
+          return a
       }
       obj = obj.parent
     }
@@ -635,8 +710,8 @@ function up(e) {
   if (!grabbed.value && e.type === 'pointerup') {
     const a = pick(e)
     if (a?.type === 'step') emit('navigate', a.value)
-    else if (a && props.depth != null) emit('pick', a.value)
     else if (a?.type === 'inspect') inspect(a.value)
+    else if (a && props.depth != null) emit('pick', a.value)
     else if (a) dispatch(a.type, a.value)
   }
   drag = null
@@ -665,7 +740,14 @@ function refresh() {
   requestDraw(overview.value || state.stepId === 'attention' ? 3400 : 0)
 }
 watch(
-  () => [state.stepId, state.selectedItemId, state.vectorExpanded, state.stageIndex, state.generationIndex],
+  () => [
+    state.stepId,
+    state.selectedItemId,
+    state.vectorExpanded,
+    state.stageIndex,
+    state.generationIndex,
+    state.reviewAnswer,
+  ],
   ([id, selected, expanded, stage, index], [last, oldSelected, wasExpanded, oldStage, oldIndex]) => {
     const internal =
       (narratedStage === stage && id === 'ffn' && last === id && oldSelected === selected) ||
@@ -674,8 +756,7 @@ watch(
         oldSelected === selected &&
         !wasExpanded &&
         expanded &&
-        running.value &&
-        elapsed === 0)
+        (running.value || detailMode.value))
     narratedStage = null
     if (!display) {
       enterOnLoad = id !== last && !overview.value
@@ -683,15 +764,23 @@ watch(
     }
     if (!internal) picked.value = null
     if (id !== last) {
+      detailMode.value = false
       roundStarted = -Infinity
       elapsed = 0
       reset()
       zoomShown = 1
-      if (props.depth == null && !guided.value && !overview.value && props.motion && status.value === 'ready') explain()
+      if (
+        props.depth == null &&
+        !guided.value &&
+        !overview.value &&
+        props.motion &&
+        status.value === 'ready'
+      )
+        explain()
       splitShown = split.value / 100
       if (pending) return beginFlight()
       if (guided.value) follow()
-    } else if (props.depth != null) {
+    } else if (props.depth != null && !detailMode.value) {
       if (flight) finishFlight()
       split.value = props.depth
       autoSplit = true
@@ -709,8 +798,8 @@ watch(
         else if (id === 'input' && selected !== oldSelected && split.value < 29) separate(63)
         else if (id === 'ffn' && (oldStage !== stage || selected !== oldSelected))
           separate(stage ? stops[stage - 1] : 0)
-        else if (id === 'output' && oldIndex !== index && !props.interaction.generation.value.next)
-          separate(42)
+        else if (id === 'output' && oldIndex !== index)
+          separate(props.interaction.generation.value.next ? 63 : 42)
         else if (interrupted) separate(Math.max(63, split.value))
       }
     }
@@ -720,6 +809,17 @@ watch(
     }
     refresh()
     resize()
+  },
+  { flush: 'post' },
+)
+watch(
+  () => state.temperature,
+  () => {
+    if (state.stepId !== 'output' || !display || pending) return
+    if (flight) finishFlight()
+    display.tune()
+    renderer.shadowMap.needsUpdate = true
+    requestDraw()
   },
   { flush: 'post' },
 )
@@ -734,6 +834,7 @@ watch(
   () => props.motion,
   (enabled) => {
     if (!enabled) {
+      returning = null
       takeOver()
       spin.value = false
       manual = null
@@ -754,6 +855,7 @@ watch(
 function lost(event) {
   takeOver()
   event.preventDefault()
+  detailMode.value = false
   status.value = 'flat'
   spin.value = false
 }
@@ -840,16 +942,21 @@ function placeHint() {
   point.set(0, 0, -0.95)
   object.localToWorld(point).project(camera)
   const inset = hint.value.offsetWidth / 2 + 4
-  hint.value.style.left = clamp((1 + point.x) * width / 2, inset, width - inset) + 'px'
-  hint.value.style.top = (1 - point.y) * height / 2 + 'px'
+  hint.value.style.left = clamp(((1 + point.x) * width) / 2, inset, width - inset) + 'px'
+  hint.value.style.top =
+    clamp(((1 - point.y) * height) / 2, hint.value.offsetHeight * 1.42 + 4, height - 14) + 'px'
 }
-watch(() => props.depth, () => {
-  if (props.depth == null || !display || pending || flight) return
-  split.value = props.depth
-  autoSplit = true
-  requestDraw()
-}, { flush: 'post' })
-defineExpose({ reset, prepare, pause, canInspect, activeIndex, inspect })
+watch(
+  () => props.depth,
+  () => {
+    if (props.depth == null || detailMode.value || !display || pending || flight) return
+    split.value = props.depth
+    autoSplit = true
+    requestDraw()
+  },
+  { flush: 'post' },
+)
+defineExpose({ reset, prepare, pause, canInspect, activeIndex, inspect, status, detailMode, toggleDetail })
 </script>
 
 <template>
@@ -857,6 +964,7 @@ defineExpose({ reset, prepare, pause, canInspect, activeIndex, inspect })
     class="viewer"
     :class="{ atlas: overview, flying, tracking: tracking && !flying && !overview && motion }"
     :data-model-state="status"
+    :data-split="split"
     :data-motion="flying ? 'focus' : running ? 'explain' : 'idle'"
   >
     <div class="model-area">
@@ -874,9 +982,16 @@ defineExpose({ reset, prepare, pause, canInspect, activeIndex, inspect })
         @pointerleave="!drag && hover('')"
         @lostpointercapture="up"
       >
-        <button v-if="embedding && status === 'ready'" ref="hint" type="button"
+        <button
+          v-if="embedding && !detailMode && status === 'ready'"
+          ref="hint"
+          type="button"
           :class="state.vectorExpanded ? 'pick-hint compare-row' : 'open-vector'"
-          @pointerdown.stop @pointerup.stop @keydown.stop @click.stop="emit('pick', suggested.itemId)">
+          @pointerdown.stop
+          @pointerup.stop
+          @keydown.stop
+          @click.stop="emit('pick', suggested.itemId)"
+        >
           <template v-if="!state.vectorExpanded">
             <strong>{{ suggested.text }} · {{ suggested.tokenId }}</strong>
             <span>展开查看数值 ﹀</span>
@@ -885,7 +1000,7 @@ defineExpose({ reset, prepare, pause, canInspect, activeIndex, inspect })
         </button>
         <canvas aria-hidden="true" v-show="status === 'ready'" />
         <div
-          v-if="depth == null && cue && status === 'ready'"
+          v-if="(depth == null || detailMode) && cue && status === 'ready'"
           class="callout"
           :class="{ right: cue.right }"
           :data-part="cue.name"
@@ -906,9 +1021,23 @@ defineExpose({ reset, prepare, pause, canInspect, activeIndex, inspect })
             :src="poster"
             alt="从底部的文字卡片到顶部的番茄鸡蛋面，五层教学模型预览"
           />
-          <div v-if="embedding && status !== 'loading'" class="flat-lookup" @pointerdown.stop @pointerup.stop>
-            <button v-if="!state.vectorExpanded" class="do-it" @click="emit('pick', suggested.itemId)">展开查看数值</button>
-            <button v-else v-for="t in interaction.stepItems.value" :key="t.itemId" @click="emit('pick', t.itemId)">{{ t.text }}</button>
+          <div
+            v-if="embedding && status !== 'loading'"
+            class="flat-lookup"
+            @pointerdown.stop
+            @pointerup.stop
+          >
+            <button v-if="!state.vectorExpanded" class="do-it" @click="emit('pick', suggested.itemId)">
+              展开查看数值
+            </button>
+            <button
+              v-else
+              v-for="t in interaction.stepItems.value"
+              :key="t.itemId"
+              @click="emit('pick', t.itemId)"
+            >
+              {{ t.text }}
+            </button>
           </div>
           <p v-else class="model-status" role="status">
             {{
@@ -948,7 +1077,12 @@ defineExpose({ reset, prepare, pause, canInspect, activeIndex, inspect })
         </button>
       </div>
     </div>
-    <div class="viewer-bar" v-if="depth == null && status === 'ready' && !guided" role="group" aria-label="模型控制">
+    <div
+      class="viewer-bar"
+      v-if="(depth == null || (overview && depth > 0)) && status === 'ready' && !guided"
+      role="group"
+      aria-label="模型控制"
+    >
       <button
         class="spin"
         type="button"
@@ -988,27 +1122,54 @@ defineExpose({ reset, prepare, pause, canInspect, activeIndex, inspect })
         <Icon name="reset" />
       </button>
     </div>
-    <section
-      v-if="depth == null && !overview && !guided && status === 'ready'"
-      class="story"
-      :class="{ 'in-progress': !replayable }"
-      aria-label="分步拆解讲解"
+    <div
+      v-if="depth != null && !overview && status === 'ready'"
+      class="view-tools"
+      role="group"
+      aria-label="模型控制"
     >
-      <div class="beats">
-        <button
-          class="story-play"
-          @click="explain"
-          :aria-label="running ? '暂停拆解' : replayable ? '重播拆解' : '继续拆解'"
-        >
-          <Icon :name="running ? 'pause' : replayable ? 'reset' : 'play'" />
-          {{ running ? '暂停' : replayable ? '重播' : '继续' }}
-        </button>
-        <button v-for="([name], i) in cues" :key="name" :aria-pressed="phase === i" @click="showPart(i)">
-          <span>0{{ i + 1 }}</span
-          >{{ name }}
-        </button>
-      </div>
-      <p aria-live="polite" :key="phase">{{ cues[phase]?.[1] }}</p>
-    </section>
+      <button aria-label="缩小" title="缩小" :disabled="zoom <= 0.7" @click="magnify(-0.1)">
+        <Icon name="minus" />
+      </button>
+      <button aria-label="放大" title="放大" :disabled="zoom >= 1.6" @click="magnify(0.1)">
+        <Icon name="plus" />
+      </button>
+      <button aria-label="复位视角" title="复位视角" @click="restoreView"><Icon name="reset" /></button>
+    </div>
+    <Teleport
+      v-if="(depth == null || detailMode) && !overview && !guided && status === 'ready'"
+      defer
+      to="#story-slot"
+      :disabled="depth == null"
+    >
+      <section ref="story" class="story" :class="{ 'in-progress': !replayable }" aria-label="分步拆解讲解">
+        <div class="beats">
+          <button
+            class="story-play"
+            @click="explain"
+            :aria-label="running ? '暂停拆解' : replayable ? '重播拆解' : '继续拆解'"
+          >
+            <Icon :name="running ? 'pause' : replayable ? 'reset' : 'play'" />
+            {{ running ? '暂停' : replayable ? '重播' : '继续' }}
+          </button>
+          <button v-for="([name], i) in cues" :key="name" :aria-pressed="phase === i" @click="showPart(i)">
+            <span>0{{ i + 1 }}</span
+            >{{ name }}
+          </button>
+          <input
+            v-if="detailMode"
+            class="scrub"
+            type="range"
+            min="0"
+            max="100"
+            aria-label="部件拆解程度"
+            :aria-valuetext="split + '% · ' + cues[phase]?.[0]"
+            :value="split"
+            @input="scrub"
+          />
+        </div>
+        <p aria-live="polite" :key="phase">{{ cues[phase]?.[1] }}</p>
+      </section>
+    </Teleport>
   </div>
 </template>

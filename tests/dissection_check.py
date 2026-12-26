@@ -55,7 +55,7 @@ def run(browser):
                     gl === canvas.getContext('webgl2') && !gl.isContextLost(),
                 step: document.querySelector('nav [aria-current]').dataset.step,
                 motion: document.querySelector('.viewer').dataset.motion,
-                split: Number(document.querySelector('.viewer-bar input').value),
+                split: Number(document.querySelector('.viewer').dataset.split),
                 phase: stops.findIndex(button => button.ariaPressed === 'true'),
                 cue: document.querySelector('.story p')?.textContent,
                 cx: box.x + box.width / 2,
@@ -107,18 +107,27 @@ def run(browser):
         }""", original)
 
     def inspect(i, part, expected):
-        hit = page.locator('.probe').nth(i)
+        probe = {"component": ".vector-plot button",
+                 "relu": ".network-grid > div:nth-child(2) button:not(.select-stage)",
+                 "probability": ".prediction-line"}[part]
+        hit = page.locator(probe).nth(i)
         rect = hit.bounding_box()
         page.mouse.click(rect['x'] + rect['width']/2, rect['y'] + rect['height']/2)
         advance(60)
         advance(460)
         advance(480)
-        assert hit.get_attribute('aria-pressed') == "true"
+        if part == 'relu':
+            assert 'inspected' in hit.get_attribute('class')
+        else:
+            assert hit.get_attribute('aria-pressed') == "true"
         info = focus(part)
         assert expected in info["label"], info
         assert not errors, errors
         return info
 
+    click("button.start")
+    for _ in range(24):
+        advance(60)
     home = check("intro", "idle")
     assembly = model_width()
     assert assembly > 200, assembly
@@ -127,10 +136,12 @@ def run(browser):
         advance(790)
         middle = check(step, "focus")
         advance(1100)
-        close = check(step, "explain")
+        close = check(step, "idle")
         assert close["cx"] + 20 < middle["cx"] < home["cx"] - 20, (close, middle, home)
         width = model_width()
         assert width > assembly * 1.08, (step, width, assembly)
+        click(".focus-toggle")
+        check(step, "explain")
         if step == "input":
             advance(420)
             click(".story-play")
@@ -150,7 +161,7 @@ def run(browser):
             cues.append(state["cue"])
             focus(PARTS[step][i])
             if step == "ffn":
-                current = page.locator('.stages [aria-pressed="true"]').get_attribute('data-stage')
+                current = page.locator('.network-stops [aria-pressed="true"]').get_attribute('data-stage')
                 assert current == str(i + 1), (state, current)
         advance(2100)
         check(step, "idle")
@@ -162,7 +173,7 @@ def run(browser):
             click('[data-stage="2"]')
             for _ in range(9):
                 advance(130)
-            negative = inspect(1,"relu","-1.01 → 0.00")
+            negative = inspect(1,"relu","-1.02 → 0.00")
             positive = inspect(2,"relu","0.84 → 0.84")
             assert abs(negative["y"]-positive["y"]) > 3
         if step == "output":
@@ -170,13 +181,20 @@ def run(browser):
                 advance(400)
             inspect(2,"probability","12%")
             inspect(1,"probability","24%")
-            assert page.locator('[data-testid="generated"]').count() == 0
-            click('.forward')
+            assert not page.locator(".live-answer mark").count()
+            click('.answer-options button:first-child')
             advance(900)
-            assert page.get_by_test_id('generated').inner_text() == "可以"
+            assert page.locator('.live-answer strong').inner_text() == "可以"
             focus("probability")
 
         if step == "attention":
+            click('.heat-row.current button.weight:nth-child(2)')
+            advance(960)
+            assert '15%' in focus("weight")["label"]
+            click('.heat-row:nth-child(4) button.weight:nth-child(3)')
+            advance(960)
+            assert '50%' in focus("weight")["label"]
+            click('[data-source-id="segment-3"]')
             click(".story-play")
             advance(500)
             assert check(step, "explain")["split"] < 28
@@ -184,7 +202,7 @@ def run(browser):
             assert check(step, "idle")["cue"] == cues[1]
             click(".story-play")
             advance(430)
-            page.locator(".viewer-bar input").evaluate("""el => {
+            page.locator(".scrub").evaluate("""el => {
                 el.value = '79';
                 el.dispatchEvent(new Event('input', {bubbles:true}));
             }""")
@@ -217,6 +235,11 @@ def run(browser):
     advance(14000)
     check("attention", "idle")
     assert page.locator('[data-masked="true"]').count() == 2
+    click('.focus-toggle')
+    click('.beats [aria-pressed]:nth-of-type(3)')
+    click('[data-source-id="segment-0"]')
+    click('[data-source-id="segment-1"]')
+    advance(960)
     assert "60%" in focus("weight")["label"]
     click('[data-source-id="segment-2"]')
     advance(950)
@@ -227,14 +250,14 @@ def run(browser):
     check("embedding", "focus")
     stack_width = model_width()
     advance(1250)
-    check("embedding", "explain")
-    assert stack_width * 1.08 < min(close_width, model_width()), (stack_width, close_width, model_width())
-    click(".lookup-heading button")
     check("embedding", "idle")
-    click(".story-play")
+    assert stack_width * 1.08 < min(close_width, model_width()), (stack_width, close_width, model_width())
+    click(".lookup-button")
+    check("embedding", "idle")
+    click(".focus-toggle")
     advance(2000)
     check("embedding", "explain")
-    assert page.locator(".vector-bars").count() == 1
+    assert page.locator(".vector-plot").count() == 1
     click("nav .home")
     advance(220)
     click(".help")
@@ -248,7 +271,13 @@ def run(browser):
     click("nav [data-step=output]")
     check("output", "focus")
     advance(2200)
+    check("output", "idle")
+    click(".focus-toggle")
     check("output", "explain")
+    click(".focus-toggle")
+    advance(860)
+    check("output", "idle")
+    assert not page.locator(".story").count()
     print("PASS 15 tracked parts, pause/resume, replay, manual selection, crossfade, help and motion setting.", flush=True)
     original.dispose()
     page.close()

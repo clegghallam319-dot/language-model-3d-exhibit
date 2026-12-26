@@ -1,12 +1,12 @@
 # 《探秘语言模型》Web 开发技术文档
 
-**网络应用开发课程 · 第八组**　｜　白色展厅版　｜　2026 年 12 月 15 日
+**网络应用开发课程 · 第八组**　｜　白色展厅版　｜　2026 年 12 月 26 日
 
 [打开离线网页](./探秘语言模型-3D交互展.html) · [查看模型总览](./preview/00-模型总览.png) · [观看交互录屏](./preview/演示.mp4) · [查看运行说明](./README.md)
 
 这个网页围绕“家里有番茄、鸡蛋和面条，晚饭可以做什么？”展开。观众可以拆开五层模型，点选词元、观察数值变化，再逐步拼出回答。本文按实际页面说明每个功能用了哪些 Web 技术，以及一次操作如何同时改变文字、图表和三维画面。
 
-**实现范围**　当前版本是浏览器端单页应用。Vue 负责页面与交互状态，Three.js 负责三维渲染，教学数据随前端一起发布。运行时无需业务后端、数据库或在线大模型服务。五个场景之间共享选择和进度，其中前馈网络执行数值运算，其余环节使用预设教学数据。第五节给出了具体的数据边界。
+**实现范围**　当前版本是浏览器端单页应用。Vue 负责页面与交互状态，Three.js 负责三维渲染，教学数据随前端一起发布。运行时无需业务后端、数据库或在线大模型服务。五个场景之间共享选择和进度，其中前馈网络、温度调整和按概率抽取在浏览器中计算。第五节给出了具体的数据边界。
 
 ## 1. 功能与技术速查
 
@@ -19,7 +19,7 @@
 | HTML（`.html`） | 超文本标记语言，描述网页的内容和结构 | `index.html` 提供页面入口和应用挂载点 |
 | CSS（`.css`） | 层叠样式表，控制颜色、字体、布局和动画 | `viewport.css` 让页面适应电脑和手机屏幕 |
 | JavaScript（JS，`.js`） | 编程语言，负责处理事件、计算数据和控制页面行为 | `interaction.js` 记录选中项和播放进度 |
-| Vue（`.vue`） | 基于 JavaScript 的前端框架。一个 `.vue` 文件可以把界面模板、交互逻辑和样式写成一个可复用的组件 | `VectorBars.vue` 在嵌入和前馈两个场景中展示数值彩条 |
+| Vue（`.vue`） | 基于 JavaScript 的前端框架。一个 `.vue` 文件可以把界面模板、交互逻辑和样式写成一个可复用的组件 | `LessonPanel.vue` 根据当前章节显示交互图表和讲解 |
 | JavaScript 模块（`.mjs`） | `.mjs` 是 JavaScript 文件的后缀，明确告诉 Node.js 按 ES 模块方式加载，可用 `import` 和 `export` 引入和导出代码 | `make-portable.mjs` 把网页和模型打包成离线 HTML |
 | JSON（`.json`） | 用文本保存和交换结构化数据的格式 | `lesson.json` 保存词元、向量和候选概率 |
 | Three.js 与 WebGL 2 | Three.js 是 JavaScript 三维图形库，WebGL 2 是浏览器提供的图形绘制接口 | `ModelViewer.vue` 用它们展示五层模型、控制镜头和高亮部件 |
@@ -29,193 +29,199 @@
 
 ### 1.2 各功能使用的技术与源码入口
 
-| 网页功能 | 主要技术 | 实现入口 |
+| 网页功能 | 如何实现 | 实现入口 |
 | --- | --- | --- |
-| 首页、五步导航、帮助与全屏 | HTML 语义标签、Vue 条件渲染、原生 `<dialog>`、Fullscreen API | [App.vue](./src/App.vue) |
-| 问句高亮、章节切换、选择与进度 | Vue 组合式 API、`reactive`、`computed`、统一事件处理 | [interaction.js](./src/state/interaction.js) |
-| 词元卡片 | HTML 按钮、Three.js 模型克隆、射线拾取 | [TokenModel.vue](./src/scenes/TokenModel.vue) |
-| 嵌入查表与数值图 | JSON 数据索引、Vue 列表渲染、CSS 动态高度 | [EmbeddingScene.vue](./src/scenes/EmbeddingScene.vue) · [VectorBars.vue](./src/scenes/VectorBars.vue) |
-| 注意力连线和后文遮罩 | SVG 贝塞尔曲线、CSS 动画、三维曲线管道 | [AttentionGraph.vue](./src/scenes/AttentionGraph.vue) · [display.js](./src/exhibit/display.js) |
-| 前馈计算与节点对比 | JavaScript 数组运算、ReLU、组件通信 | [lesson.js](./src/state/lesson.js) · [FeedForwardScene.vue](./src/scenes/FeedForwardScene.vue) |
-| 候选概率、逐步生成与回看 | 计算属性、数组切片、定时器、时间轴按钮 | [OutputScene.vue](./src/scenes/OutputScene.vue) · [PlaybackBar.vue](./src/scenes/PlaybackBar.vue) |
-| 五层拆合、镜头跟随、部件高亮 | Three.js、WebGL 2、坐标投影、逐帧动画 | [ModelViewer.vue](./src/exhibit/ModelViewer.vue) · [director.js](./src/exhibit/director.js) |
-| 自动导览与分段讲解 | 场景配置、浏览器计时、Vue 侦听器 | [GuidedTour.vue](./src/exhibit/GuidedTour.vue) · [dissection.js](./src/exhibit/dissection.js) |
-| 桌面一屏布局与触屏适配 | CSS Grid、Flexbox、媒体查询、容器查询、Pointer Events | [viewport.css](./src/viewport.css) · [scenes.css](./src/scenes/scenes.css) |
-| 静态网站与离线单文件 | Vite、Node.js 文件处理、Base64、GLTFLoader | [vite.config.js](./vite.config.js) · [make-portable.mjs](./tools/make-portable.mjs) |
+| 总览、五步导航、帮助、全屏 | Vue 条件渲染、HTML 语义标签、原生 `<dialog>`、Fullscreen API | [App.vue](./src/App.vue) |
+| 原句选词与高亮 | Vue 组合式 API、`reactive`、`computed`、统一事件分发 | [interaction.js](./src/state/interaction.js) |
+| 词元按键与位置 | HTML 按钮、Three.js 射线拾取、Canvas 文字纹理 | [LessonPanel.vue](./src/exhibit/LessonPanel.vue) · [display.js](./src/exhibit/display.js) |
+| 嵌入表与向量对比 | JSON 索引、Vue 列表渲染、CSS 自定义属性、正负双向柱 | [LessonPanel.vue](./src/exhibit/LessonPanel.vue) · [learning.css](./src/learning.css) |
+| 因果遮罩与权重定位 | CSS Grid 热力矩阵、按权重混色、三维曲线管道、圆弧刻度 | [LessonPanel.vue](./src/exhibit/LessonPanel.vue) · [exploded.js](./src/exhibit/exploded.js) |
+| 前馈计算与逐节点对照 | 数组乘加、ReLU、`Intl.NumberFormat`、组件事件 | [lesson.js](./src/state/lesson.js) · [director.js](./src/exhibit/director.js) |
+| 候选概率、选词、撤回 | 分支函数、温度缩放、累积概率抽样、不可变历史快照 | [continuations.js](./src/state/continuations.js) · [probability.js](./src/state/probability.js) |
+| 五层拆合与镜头跟随 | Three.js、WebGL 2、正交相机、逐帧插值、SVG 引线 | [ModelViewer.vue](./src/exhibit/ModelViewer.vue) · [director.js](./src/exhibit/director.js) |
+| 三段特写与自动导览 | 场景配置、同一时间轴驱动讲解和动画、页面可见性事件 | [dissection.js](./src/exhibit/dissection.js) · [GuidedTour.vue](./src/exhibit/GuidedTour.vue) |
+| 桌面一屏与触屏交互 | Grid、Flexbox、容器查询、媒体查询、Pointer Events | [learning.css](./src/learning.css) · [viewport.css](./src/viewport.css) |
+| 静态网站与离线单文件 | Vite 打包、Node.js 文件读写、Base64、GLTFLoader | [vite.config.js](./vite.config.js) · [make-portable.mjs](./tools/make-portable.mjs) |
 
-[package.json](./package.json) 中锁定的运行依赖为 Vue **3.5.45** 和 Three.js **0.180.0**。开发与构建使用 Vite **7.3.8** 和 `@vitejs/plugin-vue` **6.0.8**。Node.js 用于开发、构建、资产处理和测试。观众打开离线展项时只需要浏览器。
+[package.json](./package.json) 中的运行依赖为 Vue 3.5.45 和 Three.js 0.180.0。开发与构建使用 Vite 7.3.8 和 `@vitejs/plugin-vue` 6.0.8。观众打开离线展项只需要浏览器。
 
 ## 2. 页面怎样组织
 
-### 2.1 从 HTML 入口到 Vue 组件
+### 2.1 从 HTML 到五层展项
 
-[前端入口 index.html](./index.html) 声明中文语言、UTF-8 编码和移动端视口，提供 `<div id="app">` 挂载点。浏览器通过 `<script type="module">` 加载 [main.js](./src/main.js)，执行 `createApp(App).mount('#app')`。Vite 的 Vue 插件负责把 `.vue` 单文件组件编译成浏览器可运行的模块。
-
-页面按功能拆分组件。下图表示用户看到的布局关系，同一时刻只显示当前模式。
+[首页入口](./index.html) 中的 `#app` 是挂载点。[main.js](./src/main.js) 用 `createApp(App).mount('#app')` 启动 Vue，依次载入基础样式、展厅配色、视口适配和自由探索样式。`App.vue` 按 `stepId` 和 `touring` 切换三种界面。
 
 ```text
 App.vue
-├─ 公共区        品牌、章节导航、运镜开关、操作指南、全屏
-├─ 模型总览      晚饭问答、探索入口、五层模型和标注
-├─ 自由探索      InteractionView
-│  ├─ 原提问     可点选的文字片段与“重来”按钮
-│  ├─ 模型区     ModelViewer、拆解滑杆、三段讲解
-│  ├─ 教学面板   当前步骤的卡片、图表或生成结果
-│  └─ 翻页区     上一步、进度点、下一步
-└─ 自动导览      GuidedTour、导览用 ModelViewer、时间线
+├─ 顶部导航、运镜开关、帮助与全屏
+├─ 模型总览       开场问答、折叠与展开、完成后的回答回看
+├─ 自由探索
+│  ├─ ModelViewer.vue    WebGL 模型、旋转、拆解特写与标注
+│  ├─ LessonPanel.vue    讲解、交互图表、深入了解对话框
+│  └─ 选词、操作提示、阶段按钮与上一步／下一步
+└─ GuidedTour.vue        十幕自动导览与手动接管
 ```
 
-- **站内导航。** `App.vue` 根据 `stepId` 和 `touring` 切换总览、教学和导览区域。点击导航时，`navigate()` 先记录镜头状态，再派发 `set-step`。等 `nextTick()` 完成 DOM 更新后，页面把键盘焦点移到章节标题。章节由内存状态控制，当前版本没有为每一步设置独立 URL。
-- **组件复用。** [InteractionView.vue](./src/scenes/InteractionView.vue) 通过属性接收交互对象，通过 `navigate`、`reset` 事件通知外层，并提供 `model` 和 `pager` 两个具名插槽。外层负责模型布局和翻页，教学组件集中处理卡片、数值及说明。[独立宿主页](./tests/host.html) 演示了怎样使用 [公共导出接口](./src/scenes/index.js) 替换模型并接入自定义控件。
-- **保持镜头连续。** 自由探索中，Vue 的 `<Teleport defer>` 把同一个主查看器移动到总览或详情容器。切换布局时可以保留原来的 WebGL 画布、模型和相机。自动导览单独挂载查看器，沿用同一个教学交互对象。
+**保留三维画布。** 自由探索时，Vue 的 `Teleport` 在总览的 `#assembly-slot` 与单层的 `#detail-slot` 之间移动同一个查看器。拆解中的讲解区单独投放到 `#story-slot`。这样模型切层时可以沿用 WebGL 上下文和上一帧的相机位置，避免重新加载模型。自动导览有单独的查看器，接管时用共享状态恢复当前教学步骤。
 
-### 2.2 为什么点一处，其他地方也会更新
+**保持键盘操作连续。** 切换章节后，`nextTick()` 等待 DOM 更新，再将焦点移到标题。原句、行名、图表数字和下一步均为浏览器原生按钮。“深入了解”调用原生对话框的 `showModal()`，关闭后焦点回到触发按钮。
 
-`createInteraction(lesson, { interval: 2600 })` 在应用入口创建共享状态。内部用 `reactive` 保存当前值，向组件提供 `readonly` 视图。组件通过 `dispatch(type, payload)` 提交操作，`computed` 根据最新状态计算页面所需的数据。
+### 2.2 一次选择如何同时更新模型和图表
 
-| 状态字段 | 含义 | 用它更新的内容 |
+[交互状态](./src/state/interaction.js) 由 `createInteraction(lesson)` 创建。`reactive` 跟踪可变状态，`readonly` 限定组件读数据的方式，`dispatch` 统一处理动作。`computed` 从状态派生原句分段、向量、当前注意力权重、前馈结果和输出历史。
+
+| 状态 | 含义 | 联动范围 |
 | --- | --- | --- |
-| `stepId` | 当前章节 | 顶部导航、场景组件、三维层级 |
-| `selectedItemId` | 选中的词元或注意力片段 | 原文高亮、选中材质、查表结果或权重 |
-| `vectorExpanded` | 嵌入向量是否展开 | 二维彩条和三维向量切片 |
-| `stageIndex` | 前馈运算阶段，范围 0～3 | 输入、展开、激活、投影 |
-| `generationIndex` | 已接入回答的词元数，当前范围 0～8 | 时间轴、已生成文字、下一轮候选 |
-| `isPlaying` | 前馈或输出面板是否自动播放 | 播放按钮、下一步计时 |
+| `stepId` | 总览或当前教学步骤 | 导航、说明、三维分层 |
+| `selectedItemId` | 选中的词元或片段 | 原句高亮、词表查询、三维目标 |
+| `vectorExpanded` | 是否展开向量 | 查表按钮、柱图、进入下一步的条件 |
+| `stageIndex` | 前馈网络的 0 至 3 号阶段 | 当前节点组、讲解、数值表 |
+| `generationIndex` | 当前已接入的词元数 | 已生成文字和下一轮候选，长度随分支变化 |
+| `temperature` | 自由选词时的温度，0.5 至 2.0 | 概率条、三维高度、抽样分布 |
+| `reviewAnswer` | 完成时保存的整句 | 回看页的回答与餐具造型 |
 
-**实例一　选中“鸡蛋”后进入嵌入层**
+例如点击「鸡蛋」时，页面发出 `dispatch('select-item', 'token-04')`。词元的 `position` 是 4，`tokenId` 是 109。模型抬起对应的按键，原句和表格同步高亮。进入嵌入层后沿用该编号查表。注意力层使用单独的片段 ID，返回按词元计算的步骤时仍保留上一次选词。
 
-1. 点击原文或词元卡片，组件派发 `dispatch('select-item', 'token-04')`。点击三维键帽时，拾取程序也能找到相同的条目标识。
-2. `splitQuestion()` 按 `start = 6`、`end = 8` 截取“鸡蛋”，Vue 用 `<mark>` 高亮原文。详情区同时显示词表编号 `109` 和序列位置 `4`。位置从 0 开始，所以它是第 5 个词元。
-3. 切到嵌入层时，`lastTokenId` 保留这次选中的条目。`vector` 用编号 `109` 查询嵌入表，得到 `[0.72, -0.31, 0.47, -0.09]`。二维彩条和三维柱体使用同一行数据。
+## 3. 五步教学怎样实现
 
-这里的三个字段各有用途。`itemId` 标识本次出现的条目，`tokenId` 用于查词表，`position` 记录先后顺序。这样即使同一个词出现两次，也可以分别定位。
+### 3.1 词元输入
 
-## 3. 五个教学场景的实现
+[词元特写](./preview/01-特写-词元位置.png)中的 13 个输入按键来自教学数据。每项含原文区间 `[start, end)`、词表编号和位置。`splitQuestion()` 依据区间切分文字，避免用字符串替换误选重复出现的词。点三维按键或平面按钮都会选中同一项。高亮位置板、弹簧和编号卡片让观众能区分“它是什么”和“它排第几”。
 
-### 3.1 词元输入 · 让三维卡片与网页按钮对齐
+### 3.2 词元嵌入
 
-`TokenModel.vue` 使用 `v-for` 生成 13 个原生按钮，按钮承载文字、编号和位置。[model.js](./src/scenes/model.js) 中的 `buildCards()` 克隆卡片模板，复用几何体和材质。`ResizeObserver` 监听容器尺寸，`getBoundingClientRect()` 读取每个按钮的实际位置，正交相机将卡片对齐到按钮下方。
+按 `embedding.rows[tokenId]` 查出四个数。图表用零轴把正负值分开，柱长按绝对值计算。点“固定对比”保存参考词元，再选别的词元，灰柱保持参考值。两个向量共用尺度，可以直接比较同一维度。
 
-选中时，程序只替换该卡片的表面材质，并用 `requestAnimationFrame` 做抬升动画。键盘操作可通过按钮的 `data-item-id` 选中条目。即使浏览器无法创建三维画布，文字按钮仍然可用。[查看词元拆分](./preview/01-词元拆分.png)
+| 词元 | 编号 | 第 1 维 | 第 2 维 | 第 3 维 | 第 4 维 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 鸡蛋 | 109 | 0.72 | −0.31 | 0.47 | −0.09 |
+| 番茄 | 164 | 0.20 | −0.50 | 0.80 | 0.10 |
 
-### 3.2 词元嵌入 · 同一组数值的两种表示
+点[图表](./preview/02-向量对比.png)中的某个数，`inspect(i)` 会把立柱组旋转到与横向读数一致的方向，标出相应维度。单个数值不对应预先指定的语义标签。
 
-`EmbeddingScene.vue` 按词表编号查找向量。`VectorBars.vue` 将 `Math.abs(v) / scale` 映射为彩条高度，由 CSS 将正值画在零线上方、负值画在下方，零值显示为点。三维场景中的 `showEmbedding()` 把对应一列抬起并旋转，使四个分量的阅读顺序与面板一致。点击彩条可以将镜头对准那根柱子的端面。[查看向量读数](./preview/02-特写-向量读数.png)
+### 3.3 注意力与因果遮罩
 
-### 3.3 注意力机制 · 用一份数据绘制两套连线
+当前示例把问题归成 4 个片段。矩阵的行表示读到哪里，列表示参考哪里。尚未读到的列用斜纹表示，权重为零。每行可见数值之和是 100%。
 
-教学页将原问句归成 4 个片段。`attentionSources` 查出当前位置的预设权重，用 `index > target` 标记后文。选中“番茄、鸡蛋和面条”时，权重依次为 **40%、60%、0%、0%**，后两个片段显示遮罩。
+| 读到的位置 | 家里有 | 食材 | 晚饭 | 提问 |
+| --- | ---: | ---: | ---: | ---: |
+| 家里有 | 100% | — | — | — |
+| 食材 | 40% | 60% | — | — |
+| 晚饭 | 20% | 50% | 30% | — |
+| 提问 | 15% | 45% | 20% | 20% |
 
-- **二维面板**用 SVG `<path>` 绘制三次贝塞尔曲线，线宽随权重改变。程序从 `attention.glb` 读取横向锚点，并通过 CSS 虚线动画表现信息流。遮罩项和零权重项不生成连线。
-- **三维场景**用 `CubicBezierCurve3` 和 `TubeGeometry` 建立弧形管道，按权重控制粗细和圆弧长度，让光点沿曲线移动。自动讲解强调最大权重，手动选段时可查看该片段自身的权重。
+[点击百分比](./preview/03-权重定位.png)时先切换阅读行，等待 Vue 更新遮罩和端口，再把列序号交给镜头。以“晚饭”行和“食材”列为例，50% 表示当前示例将食材片段的值向量乘以 0.50 参与汇集。三维曲线的粗细、刻度盘上亮起的圆弧和文字来自同一个权重。这里展示预设的注意力分布，未运行真实模型的 Q、K、V 投影。
 
-[查看完整连线](./preview/03-信息汇集.png) · [查看因果遮罩](./preview/03-因果遮罩.png)
+### 3.4 前馈网络
 
-### 3.4 前馈网络 · 在浏览器中计算并追踪数值
-
-[前馈函数](./src/state/lesson.js) 用 `map` 遍历权重矩阵的行，用 `reduce` 做乘加并计入偏置。下面是工程中的计算代码。
+[前馈函数](./src/state/lesson.js) 取 `ffn.contextByPosition[position]` 作为输入。第一次线性变换将 4 个输入映射为 6 个数，ReLU 将每个负数置零，第二次线性变换再投影到 4 维。
 
 ```js
-export function feedForward(ffn, position) {
-  const input = ffn.contextByPosition[position]
-  const expanded = linear(input, ffn.expand)
-  const activated = expanded.map(x => Math.max(0, x))
-  return [input, expanded, activated, linear(activated, ffn.project)]
-}
+const expanded = linear(input, ffn.expand)
+const activated = expanded.map(x => Math.max(0, x))
+const projected = linear(activated, ffn.project)
 ```
 
-**实例二　查看“番茄”的第 2 个数**　输入向量有 4 个分量，第一次线性变换得到 6 个分量。点击“激活”阶段第 2 根彩条，模型同时圈出对应的两个节点并画出箭头，显示 `−1.01 → 0.00`。改点第 3 根，可以看到 `0.84 → 0.84`。最后一次线性变换将 6 个分量投影回 4 个分量。面板按两位小数显示计算结果。
+以「番茄」的第二个展开节点为例，计算式如下。
 
-![前馈网络中同一分量的图表选中、箭头和数值标注](./preview/04-特写-ReLU.png)
+```text
+0.28 × (−1) + (−0.33) × 1 + 0.61 × (−0.5) + 0.18 × 0 − 0.10 = −1.015
+ReLU(−1.015) = 0
+```
 
-### 3.5 输出预测 · 区分比较候选和推进回答
+表格和[三维特写](./preview/04-特写-ReLU.png)统一显示 −1.02 → 0。展开“深入了解”可看到该例的乘加过程与原始结果。`formatValue()` 用 `Intl.NumberFormat` 统一小数舍入，下一步计算仍使用原始数组。
 
-`OutputScene.vue` 读取 `output.frames`。第一轮的三个候选是“可以”64%、“建议”24%、“不妨”12%。候选列表用 CSS 百分比显示概率，`showOutput()` 同步改变三维柱高，柱面上的长刻度间隔为 10 个百分点。
+### 3.5 输出、温度与回看
 
-点击候选列表只移动观察焦点。点深蓝柱或“接一块”才会派发 `step-forward`，使 `generationIndex` 加一。计算属性用 `slice` 取出已经走过的帧，再用 `map` 和 `join` 拼出文字。点击时间轴通过 `seek` 回到指定进度。8 个词元接完后，场景切换到可以拆开的碗面模型。[查看候选概率](./preview/05-特写-候选概率.png) · [查看回答回放](./preview/05-回答与碗面拆解.png)
+[回答分支](./src/state/continuations.js) 依据已选文字决定下一轮的三个教学候选。点右侧概率条只查看候选，点三维柱子或“接「…」”才加入回答。温度滑块与[抽样函数](./src/state/probability.js)使观众能亲手比较确定性和多样性。
 
-## 4. 三维解构与网页交互
+给定三个基础概率 `pᵢ` 和正温度 `T`，网页按 `qᵢ = pᵢ^(1/T) / Σⱼ pⱼ^(1/T)` 重新分配概率。以开头的三个词为例，T 越高，分布越平缓。
 
-### 4.1 模型、光照和文字怎样合成
+| 温度 | 可以 | 建议 | 不妨 |
+| ---: | ---: | ---: | ---: |
+| 0.5 | 85% | 12% | 3% |
+| 1.0 | 64% | 24% | 12% |
+| 2.0 | 49% | 30% | 21% |
 
-| 画面元素 | 实现方法 | 源码或资源 |
-| --- | --- | --- |
-| 五层主体与碗面 | Node.js 脚本用 Three.js 构造几何体，合并部分静态网格，通过 `GLTFExporter` 导出二进制 glTF 文件。网页按节点名控制各部分 | [主体生成脚本](./tools/make-exhibit.mjs) · [碗面生成脚本](./tools/noodle.mjs) · [部件清单](./engineering/部件清单.json) |
-| 卡片与注意力锚点 | `token-card.glb` 提供卡片模板，`attention.glb` 提供二维连线的参考位置。主展项使用 `language-model.glb` | [卡片资源配置](./src/data/demo/assets.json) · [展项资源配置](./src/exhibit/assets.json) |
-| 近景内部结构 | 运行时在对应节点上挂载弹簧触点、向量插座、汇集环、神经元底座和概率刻度。重复零件用 `InstancedMesh` 批量绘制 | [internals.js](./src/exhibit/internals.js) · [exploded.js](./src/exhibit/exploded.js) |
-| 白色背景与材质 | CSS 渐变和点阵构成展厅背景。透明 WebGL 画布叠在上方，程序生成的环境贴图、方向光、半球光和接触阴影表现材质与深度 | [gallery.css](./src/gallery.css) · [studio.js](./src/exhibit/studio.js) |
-| 数值与文字标注 | Canvas 2D 绘制文字并生成 `CanvasTexture`，贴到平面或始终面向相机的 `Sprite` 上。画布外的说明框用 HTML 和 SVG 绘制 | [display.js](./src/exhibit/display.js) · [ModelViewer.vue](./src/exhibit/ModelViewer.vue) |
+抽取时使用原始精度的累积概率。显示时先向下取整，再按小数余量从大到小分配剩余百分点，极小的正概率可显示为“<1%”。拖动滑块会更新三维柱高、刻度和标签，复用现有几何体及纹理。
 
-[Blender 工程](./engineering/探秘语言模型.blend) 供建模和检查使用。浏览器加载的是 GLB，讲解动画、交互标记及部分细节由 JavaScript 实时生成。单独在模型查看器里打开 GLB 只能看到基础资产。
+`shallowRef` 保存每一步的候选和所选词元。已选概率随历史保存，后续调温不会改写它们。点击生成路径中的某个词元会回到选它之前，例如把「碗」改成「道」。到达结束标点后，`review` 将整句保存在 `reviewAnswer` 中，总览同步展示对应的菜品示意。
+
+## 4. 三维解构与运镜
+
+### 4.1 模型、光照和实时部件
+
+[总模型](./public/models/language-model.glb) 由 [make-exhibit.mjs](./tools/make-exhibit.mjs) 与 [noodle.mjs](./tools/noodle.mjs) 生成，包含 436 个节点和 136,398 个三角面。各层都有底座、表面和符号组，程序通过稳定的节点名查找按键、向量行、注意力端口、前馈节点和候选柱。[Blender 工程](./engineering/探秘语言模型.blend) 可编辑模型并查看六秒拆合动画。
+
+- [studio.js](./src/exhibit/studio.js) 为白色展厅创建环境光、主光、补光与接触阴影。材质的金属度和粗糙度用于区分瓷面、透明层和金属包边。
+- [internals.js](./src/exhibit/internals.js) 在相应层生成弹簧、向量插座、汇集环、节点底座和概率刻度。重复部件使用 `InstancedMesh` 合并绘制。
+- [display.js](./src/exhibit/display.js) 将动态文字绘制到 Canvas 纹理，并使标注、立柱和可点选目标跟随部件移动。完成回答后，程序在瓷碗与浅盘之间切换。面、汤、蛋羹可复用瓷碗并调整配料，番茄炒蛋使用独立餐盘。每类菜品是概括示意。
 
 ### 4.2 从点击层级到镜头聚焦
 
-1. **识别点击。** 查看器监听 `pointerdown`、`pointermove` 和 `pointerup`。`pick()` 将指针坐标换算到画布内的 −1～1 范围，再用 `Raycaster` 计算与可见模型的交点。沿命中对象的父节点查找 `userData.action` 或 `inspectIndex`，确定用户点中了哪一层、哪个部件。
-2. **保留起点。** `prepare()` 记录当前画布边界、相机朝向、观察中心和拆解程度。切换布局后，`frameFlight()` 将画布平移和缩放到新位置，同时改变正交相机的可见范围。可见范围越小，部件在画面中越大。
-3. **分离其他层。** `isolate()` 为要淡出的网格临时克隆材质，避免共享材质的目标层也变透明。`depart()` 逐帧改变其他层的位置、旋转和透明度，`restore()` 在过渡结束后恢复原材质。跨层切换经过五层全景，途中再次点选会沿用当时的画面位置。[查看分离过程](./preview/00-推近与分离.png)
-4. **跟随讲解。** 每帧先由 `display.pose()` 更新零件位置，再由 `director.subject()` 取得目标的世界坐标。`interpolate()` 以缓入缓出的方式改变观察中心、视角和视野。三维轮廓跟着部件移动，`projectCue()` 将标记点投影到屏幕，SVG 引线随之更新。
+1. 用户点击导航、层名或模型时，`prepare()` 保存当前画布边界、相机朝向、视野中心和拆解程度。模型点选由 Three.js 的 `Raycaster` 根据鼠标或触点发射射线。
+2. `frameFlight()` 在同一画布上插值移动、旋转和缩放。正交相机通过减小可见范围放大目标。跨层切换会先拉回五层关系，再推向新层。`separation()` 让其他层逐步分离、淡出。
+3. 点击“拆解特写”后，[dissection.js](./src/exhibit/dissection.js) 给出三段讲解、目标和进度。在 28%、63%、100% 三个停靠点，镜头指向部件，橙色轮廓随其移动。每层完整讲解约 9.3 秒。
+4. [director.js](./src/exhibit/director.js) 把节点的局部坐标变换到世界坐标，计算取景范围，再投影为屏幕坐标，供 SVG 引线定位。拖动模型会交还相机控制权，重新选择讲解段即可继续跟随。
 
-### 4.3 二维图表怎样控制三维模型
+| 层 | 第一个特写 | 第二个特写 | 第三个特写 |
+| --- | --- | --- | --- |
+| 词元输入 | 拆出的词元 | 词表编号 | 位置底座 |
+| 词元嵌入 | 查表位置 | 取出向量 | 单个分量 |
+| 注意力 | 可见范围 | 来源权重 | 信息汇集 |
+| 前馈网络 | 展开节点 | ReLU 前后 | 投影输出 |
+| 输出预测 | 候选组 | 选中概率 | 接入上下文 |
 
-`App.vue` 通过 `provide('exhibitInspector', viewer)` 提供查看器引用。`VectorBars.vue` 和 `OutputScene.vue` 用 `inject` 取得引用，调用查看器通过 `defineExpose` 公开的 `inspect(index)`。模型也可以通过射线拾取取得同一个索引。
+### 4.3 三种时间控制
 
-以点击第 2 个数为例，程序使用从 0 开始的索引 `1`。`focusIndex()` 将选中索引传给讲解、镜头和高亮逻辑，图表根据 `activeIndex` 更新选中边框。独立宿主没有提供查看器时，组件保留数值展示，不显示依赖三维查看器的选点按钮。
-
-### 4.4 播放、拆解和导览各用什么计时方式
-
-| 功能 | 计时方式 | 作用 |
+| 操作 | 计时机制 | 用途 |
 | --- | --- | --- |
-| 前馈与输出面板的自动播放 | `setTimeout`，主页面配置间隔 2.6 秒 | 逐步推进阶段或词元，暂停和切换章节时清除定时器 |
-| 单层拆解与镜头 | `requestAnimationFrame` 和帧时间差 | 每层三段讲解，每段 3.1 秒，拆解停靠点为 28%、63%、100%。讲解、滑杆和目标部件共用进度 |
-| 自动导览 | `setInterval` 每 80 毫秒检查一次，用 `performance.now()` 计算实际经过时间 | 10 幕共约 64 秒。按配置切换章节、选中词元与计算阶段，输出段每 1.5 秒推进一次。页面切到后台时暂停 |
-
-视角和拆解进度保存在查看器内部，课程步骤和生成进度由共享状态维护。拖动模型会接管镜头，点击“重来”则同时复位教学状态与查看器。[查看自动导览](./preview/07-自动导览.png)
+| 拆解与运镜 | `requestAnimationFrame` 与时间差 | 每次按已过时间计算进度，支持暂停、重播和滑杆定位 |
+| 自动导览 | `setInterval` 每 80 毫秒检查一次，按 `performance.now()` 推进 | 十幕约 64 秒，输出段每 1.5 秒前进一格。页面进入后台时暂停 |
+| 独立交互组件 | `setTimeout` | 宿主可通过 `play`、`seek`、`pause` 控制前馈与固定回答的播放 |
 
 ## 5. 教学数据和实际计算的边界
 
-[lesson.json](./src/data/demo/lesson.json) 随前端模块一起打包。`validateLesson()` 在创建交互对象时检查文字区间、编号、向量和矩阵尺寸、权重之和、后文遮罩以及预设回答能否由各帧拼出。
+| 内容 | 来源和计算方式 |
+| --- | --- |
+| 提问、13 个词元、编号、嵌入表 | [lesson.json](./src/data/demo/lesson.json) 提供预设数据，浏览器切片、查表和比较 |
+| 4 个片段的注意力 | 读取示例权重，按位置遮住未来片段。该矩阵用于展示因果关系 |
+| 4 → 6 → 6 → 4 前馈层 | 从预设上下文向量出发，浏览器实际执行两次线性变换和一次 ReLU |
+| 默认回答和自由选词 | 自动导览沿 8 个预设词元播放。手动分支按上下文查找候选，浏览器按温度计算并抽样 |
+| 餐具、晶片与灯效 | 视觉示意，帮助观众辨认操作位置、信息流动与回答结果 |
 
-| 环节 | 本地数据提供 | 浏览器实际完成 |
-| --- | --- | --- |
-| 词元输入 | 13 个词元及其原文区间、编号、位置 | 原文切片、选中和定位 |
-| 词元嵌入 | 每个示例编号对应的四维向量 | 按编号查表和绘图 |
-| 注意力 | 4 个片段及各观察位置的权重 | 判断遮罩、筛选连线、计算图形尺寸 |
-| 前馈网络 | 每个位置的输入向量、两组权重和偏置 | 执行两次线性变换及中间的 ReLU |
-| 输出预测 | 8 轮候选、示例概率和每轮选定的词元 | 拼接上下文、切换候选、回看与重播 |
-
-**课程展示时要说明**，前馈输入来自 `ffn.contextByPosition`，输出候选来自 `output.frames`。当前网页演示各环节的原理与交互，没有把前一层的计算结果逐层传入完整 Transformer，也没有现场执行真实分词器、模型训练或大模型推理。
+**答辩时可说明**，真实 Transformer 通常会重复堆叠注意力与前馈模块。本项目将五个教学过程拆开展示，前馈层直接读取预设的上下文向量，输出候选也有独立的示例来源。项目没有训练或调用在线大模型，也没有把五层串成完整的推理管线。
 
 ## 6. 响应式布局、无障碍与性能
 
-- **一屏布局。** [styles.css](./src/styles.css) 定义基础版式，[gallery.css](./src/gallery.css) 使用 `100vh` 和 `100dvh` 适应浏览器可用高度，[viewport.css](./src/viewport.css) 根据宽度、高度和屏幕方向调整布局。Grid 分配模型与面板区域，Flexbox 排列工具栏。教学面板还用 `@container` 根据自身宽度调整内部控件。小屏优先保留操作区并精简重复说明。[查看窄屏总览](./preview/06-窄屏总览.png)
-- **鼠标、触屏与键盘。** 主画布用指针捕获保持拖动连续。移动距离达到 5 个 CSS 像素后进入旋转操作，双指距离比控制缩放。画布取得焦点后可按方向键旋转。按钮通过 `aria-pressed` 表示选中状态，导航用 `aria-current` 标出当前步骤，部分动态文字通过 `aria-live` 通知读屏软件。
-- **浏览器能力与降级。** 页面读取 `prefers-reduced-motion` 设置初始运镜状态。全屏请求失败时改用精简页面布局。WebGL 2 不可用或主模型载入失败时，保留静态总览、层级按钮和二维教学面板。卡片资源出错时使用简易几何体，注意力锚点失败时使用等距连线。
-- **渲染与资源回收。** 主画布像素比上限为 2，阴影贴图按需更新。静止后停止连续申请动画帧。组件卸载时取消动画帧、断开尺寸观察器、移除事件监听，并通过 `disposeObject()` 释放几何体、材质和纹理。异步载入卡片或锚点时用请求序号忽略过期结果。
+- **面向展厅屏幕**　桌面用 CSS Grid 安排模型、数据和导航，结合 `100dvh` 与 `minmax(0, 1fr)` 把剩余高度分配给画布。竖屏改为上下布局，容器查询根据讲解区的实际高度调整图例和文字，推导与类比可从“深入了解”打开。
+- **多种输入方式**　画布用 Pointer Events 和指针捕获处理鼠标、触摸与双指缩放。移动约 5 个 CSS 像素后才转入旋转操作。原句、数据和步骤均有可聚焦按钮，支持键盘激活，选中状态通过 `aria-pressed`、`aria-current` 传达。
+- **减少动态效果**　初次打开读取 `prefers-reduced-motion`。用户也能在顶部关闭运镜，再按三个步骤查看静态标注。图表同时提供数值、颜色和遮罩纹理。
+- **资源复用**　[model.js](./src/scenes/model.js) 用 `GLTFLoader` 加载资源，切换场景时释放动态几何体、材质和纹理。温度调节只修改当前图表。`ResizeObserver` 通知画布在视口变化后重新取景。
+- **降级路径**　检测不到 WebGL 2 或总模型加载失败时，总览提供静态图和层级入口。平面控件仍能选词、查表、切换阅读位置、计算前馈和完成回答。
 
 ## 7. 构建、部署与验证
 
 ### 7.1 两种交付方式
 
-| 交付物 | 生成命令 | 浏览器如何取得资源 |
-| --- | --- | --- |
-| 静态网站 `dist/` | `npm.cmd run build` | Vite 输出 HTML、JS、CSS 与模型资源。`base: './'` 使用相对路径，可将整个目录放到静态服务器上 |
-| 离线展项 HTML | `npm.cmd run portable` | 先构建，再由 Node.js 内联 JS、CSS 和 3 份 Base64 编码的 GLB。可以只复制这一份 HTML 到展机上打开 |
+`npm.cmd run build` 由 Vite 生成 `dist/`，可部署到静态服务器。`base: './'` 支持站点子路径。`npm.cmd run portable` 还会运行 Node.js 脚本，将 JS、CSS 和主 GLB 合并到同一份 HTML。通过 `file://` 打开时直接解码内嵌内容，不需要本机服务。
 
-[加载函数 loadRoot()](./src/scenes/model.js) 会查找与资源 ID 和 URL 匹配的内嵌数据。如果找到，就用 `atob` 和 `Uint8Array` 还原字节，交给 `GLTFLoader.parseAsync()` 解析。普通网站则通过 `loadAsync()` 按 URL 读取模型。两条路径都按资源 ID 检查根节点，后续共用同一套交互代码。
+单文件只内嵌总模型。独立的卡片和注意力 GLB 保留在 `public/models/`。小组项目若只需要交互模块，可从 [scenes/index.js](./src/scenes/index.js) 引入 `InteractionView`，参照 [tests/host.html](./tests/host.html) 提供自定义资产和共享交互状态。主展项用 `LessonPanel` 绘制图表，独立宿主仍可使用 `VectorBars` 和 `AttentionGraph`。
 
-### 7.2 复现和测试
+### 7.2 本地复现
 
-在安装 Node.js 24 的开发机上，从工程根目录运行以下 PowerShell 命令。已有可用依赖时可直接启动开发服务器。
+在项目目录打开 PowerShell，安装 Node.js 24、Python 3、Playwright 和 Chrome，再执行以下命令。
 
 ```powershell
 npm.cmd ci
-npm.cmd run dev
+npm.cmd test
+npm.cmd run test:browser
+npm.cmd run test:exhibit
 ```
 
-| 命令 | 验证范围 | 对应脚本 |
-| --- | --- | --- |
-| `npm.cmd test` | 检查 GLB 节点与文件摘要，运行数据校验、状态切换、矩阵计算和播放测试 | [资产校验](./tools/check-models.mjs) · [Node.js 单元测试](./tests/interaction.test.mjs) |
-| `npm.cmd run test:browser` | 重新构建离线页和独立宿主，用 Python Playwright 操作 Chrome，检查组件联动、资源回退、射线拾取、触摸与导览 | [页面测试](./tests/browser_check.py) · [三维测试](./tests/viewer_check.py) · [导览测试](./tests/tour_check.py) |
-| `npm.cmd run test:exhibit` | 读取已构建的离线页，检查五层运镜、15 个讲解目标、连续切层和 15 种窗口尺寸下的滚动与遮挡 | [拆解测试](./tests/dissection_check.py) · [布局测试](./tests/layout_check.py) |
+- [单元测试](./tests/interaction.test.mjs) 核对数据、选择、ReLU、温度、概率总和、撤回与全部回答路径的终止条件。[模型测试](./tools/check-models.mjs) 对照 GLB 名称、父子结构、三角面和文件摘要。
+- [网页测试](./tests/browser_check.py) 检查离线教学、鼠标键盘、对话框、独立宿主和资源加载失败。[三维拾取](./tests/viewer_check.py) 与[导览测试](./tests/tour_check.py) 验证真实点击、触屏缩放、暂停与接管。
+- [拆解测试](./tests/dissection_check.py) 用受控时钟推进动画，在投影标注附近读取 WebGL 像素，检查橙色高亮、镜头和讲解是否一致。
+- [布局测试](./tests/layout_check.py) 覆盖 16 种视口，检查页面尺寸、画布、图表、讲解区与按钮中心的命中结果。浏览器自动化可模拟触摸与软件 WebGL，实体展厅设备的帧率和触控手感仍需现场确认。
 
-浏览器测试需要 Python、Playwright 和 Chrome。源码改变后，应先更新离线页再做展项测试。拆解测试还会读取引线端点附近的 WebGL 像素，核对三维高亮是否实际出现。布局测试使用模拟视口，范围从 320 × 568 到 1920 × 1080。展馆设备上的实际帧率和触摸手感仍需现场确认。
+[查看截图](./preview/) · [课程演示视频](./preview/演示.mp4) · [3D 资产交接](./engineering/3D资产交接.md)

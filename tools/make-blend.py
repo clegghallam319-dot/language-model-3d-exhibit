@@ -159,6 +159,9 @@ def verify(scene):
     assert all(layer.parent == model for layer in layers)
     assert bpy.data.objects['token_card'].users_collection[0].hide_render
     assert bpy.data.objects['query'].parent == bpy.data.objects['attention_symbols']
+    assert bpy.data.objects['tomato_plate'].parent == bpy.data.objects['output_symbols']
+    assert bpy.data.objects['dish_curd'].parent == bpy.data.objects['tomato_plate']
+    assert all(bpy.data.objects[f'socket_bed_{i}'] for i in range(4))
     assert all(bpy.data.objects[f'segment-{i}'] for i in range(4))
     assert all(abs(layer.scale.z - 1) < .00001 for layer in layers)
     assert all(layer.animation_data.action for layer in layers)
@@ -189,15 +192,12 @@ def verify(scene):
 def main():
     if not bpy.app.background or bpy.data.filepath:
         raise RuntimeError('请使用 Blender --background --factory-startup 在空白后台工程中生成文件。')
-    bpy.ops.object.select_all(action='SELECT')
-    bpy.ops.object.delete()
+    # Start without the default brush library and its installation-specific paths.
+    bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.name = '探秘语言模型'
     scene.unit_settings.system = 'METRIC'
-    empty = scene.collection.children[0]
     layers = assemble(scene)
-    if not empty.objects and not empty.children:
-        bpy.data.collections.remove(empty)
     animate(scene, layers)
     studio(scene, layers)
     bpy.data.texts.new('使用说明').write("""探秘语言模型 · 第八组 · 段凯元
@@ -206,6 +206,7 @@ def main():
 小键盘 0 切换到正交相机，F12 渲染单帧。请用视口右上方的“显示叠加层”开关查看辅助对象。
 五个教学分区以 language_model 为共同父级。层级组只有 Z 方向的位置关键帧，子部件保留原始变换。
 每层的 _base、_surface、_symbols 分别包含底座、展示面、教学部件。按需从大纲视图选中后编辑。
+输出层的番茄炒蛋餐盘 tomato_plate 收在底座内。单独编辑时隐藏 noodle_bowl，把餐盘缩放设为 1.13，局部 Z 设为 0.145 米。
 独立的 token_card 保存在第 06 个收藏集，默认隐藏。单独查看时先隐藏五步模型，再显示卡片。
 GLB 采用 +Y 朝上、+Z 朝前。导入 Blender 后 +Z 朝上、-Y 朝前。单位为米。
 五层只表示教学流程。文字、数值、注意力动态连线和遮罩由网页读取教学数据生成。

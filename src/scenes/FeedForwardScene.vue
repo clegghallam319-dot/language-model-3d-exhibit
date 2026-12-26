@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import { formatValue } from '../state/lesson.js'
 import GuidePrompt from './GuidePrompt.vue'
 import VectorBars from './VectorBars.vue'
 
@@ -8,7 +9,7 @@ const item = computed(() => props.interaction.selected.value)
 const stage = computed(() => props.interaction.state.stageIndex)
 const values = computed(() => props.interaction.transforms.value)
 const scale = computed(() => Math.max(1, ...values.value.flat().map(Math.abs)))
-const format = row => '[' + row.map(v => v.toFixed(2)).join(', ') + ']'
+const format = row => '[' + row.map(formatValue).join(', ') + ']'
 const labels = ['输入', '展开', '激活', '投影']
 const hints = computed(() => {
   const [input, expanded] = values.value

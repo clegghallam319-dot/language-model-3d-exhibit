@@ -147,14 +147,14 @@ function gates(parent, values, active) {
   )
 }
 
-function gauge(parent, bar, candidate, detail) {
+function gauge(parent, bar, detail) {
   const brass = metal(0xffb451, 0.35)
   // A height of 0.025 is one percentage point. Show a minor graduation
   // every 5 points and a long one every 10 as the bar rises.
   const marks = []
   for (const interval of [5, 10]) {
     const places = []
-    for (let percent = interval; percent <= candidate.weight; percent += 10)
+    for (let percent = interval; percent <= 100; percent += 10)
       places.push([interval === 5 ? -0.488 : -0.445, 0.01 + percent * 0.025, 0.489])
     if (places.length)
       marks.push([
@@ -211,8 +211,8 @@ export function buildInternals(id, session, node, dynamic, detail) {
       )
       break
     case 'output':
-      session.generation.value.next?.candidates.forEach((candidate, i) =>
-        gauge(attach('candidate_' + i), node('bar_' + i), candidate, detail),
+      session.generation.value.next?.candidates.forEach((_, i) =>
+        gauge(attach('candidate_' + i), node('bar_' + i), detail),
       )
       break
   }

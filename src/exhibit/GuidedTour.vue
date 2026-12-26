@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import ModelViewer from './ModelViewer.vue'
 import Icon from './Icon.vue'
 import { steps } from '../state/interaction.js'
+import { formatValue } from '../state/lesson.js'
 
 const props = defineProps({ motion: Boolean, interaction: { type: Object, required: true } })
 const emit = defineEmits(['explore', 'exit'])
@@ -208,7 +209,7 @@ defineExpose({ pause })
               v-for="(v, i) in session.vector.value"
               :key="i"
               :class="{ negative: v < 0 }"
-              >{{ v.toFixed(2) }}</span
+              >{{ formatValue(v) }}</span
             ></template
           >
           <template v-else-if="scene.id === 'attention'">
@@ -227,7 +228,7 @@ defineExpose({ pause })
               v-for="(v, i) in session.transforms.value[state.stageIndex]"
               :key="i"
               :class="{ negative: v < 0, neutral: v === 0 }"
-              >{{ v.toFixed(2) }}</span
+              >{{ formatValue(v) }}</span
             ></template
           >
           <template v-else

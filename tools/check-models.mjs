@@ -69,6 +69,9 @@ for (const asset of [assets.language_model, assets.attention, card]) {
         f.candidates.forEach((_, i) => required('candidate_' + i))
       }
       required('noodle_bowl')
+      for (const name of ['tomato_plate','dish_porcelain','dish_curd','dish_skin','dish_onion',
+        'noodle_broth','noodle_strands','noodle_yolk']) required(name)
+      for (let i=0;i<4;i++) required('socket_bed_'+i)
     }
   }
   console.log('PASS', asset.assetId, parts.length, 'nodes,', triangles, 'triangles,', data.length, 'bytes')

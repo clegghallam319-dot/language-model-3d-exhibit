@@ -2,6 +2,8 @@ import * as T from 'three'
 import { buildInternals } from './internals.js'
 import { contact, texture } from './studio.js'
 import { separation, carrier, vectorSlice, weightDial } from './exploded.js'
+import { percent } from '../state/probability.js'
+import { mealFor } from '../state/continuations.js'
 const ease = T.MathUtils.smoothstep
 import { disposeObject } from '../scenes/model.js'
 import { steps } from '../state/interaction.js'
@@ -34,7 +36,8 @@ function label(parent, text, x, y, z, w, h, options = {}) {
   const { flat = false, background = '#ffffff', ink = '#163461', small = '', border } = options
   const W = Math.round((192 * w) / h),
     H = 192
-  const map = texture(W, H, (ctx) => {
+  const paint = (ctx, subline = small) => {
+    ctx.clearRect(0, 0, W, H)
     if (background) {
       ctx.fillStyle = background
       ctx.beginPath()
@@ -53,9 +56,10 @@ function label(parent, text, x, y, z, w, h, options = {}) {
       ctx.fillText(s, W / 2, cy, W * 0.89)
     }
     ctx.fillStyle = ink
-    line(text, small ? 72 : 102, small ? 70 : 100)
-    if (small) line(small, 49, 145)
-  })
+    line(text, subline ? 72 : 102, subline ? 70 : 100)
+    if (subline) line(subline, 49, 145)
+  }
+  const map = texture(W, H, paint)
   const params = { map, transparent: true, depthWrite: false }
   const obj = flat
     ? new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial(params))
@@ -66,6 +70,12 @@ function label(parent, text, x, y, z, w, h, options = {}) {
     obj.renderOrder = 8
   }
   obj.position.set(x, y, z)
+  if (options.live) {
+    obj.userData.setSubline = (value) => {
+      paint(map.image.getContext('2d'), value)
+      map.needsUpdate = true
+    }
+  }
   parent.add(obj)
   return obj
 }
@@ -106,6 +116,7 @@ export function assemble(root, session, interactiveLabels = false) {
   })
   for (let i = 0; i < 4; i++) action(node('stage_' + i), 'seek', i)
   const bowl = node('noodle_bowl')
+  const plate = node('tomato_plate')
   const bowlShadow = contact(layers[4].info, 2.92, 2.64, 0, 0.148, 0, 0.49)
   contact(layers[1].deck, 6.1, 3.6, 0, 0.07, 0, 0.39)
   contact(layers[2].deck, 5.1, 2.8, 0, 0.07, 0, 0.46)
@@ -137,6 +148,11 @@ export function assemble(root, session, interactiveLabels = false) {
   let pulses = []
   let detail = []
   let annotations = []
+  const readouts = []
+  function tune() {
+    const candidates = session.generation.value.next?.candidates
+    if (candidates) readouts.forEach((update, i) => update(candidates[i]))
+  }
 
   // Hide floating annotations when rotation puts adjacent captions on top of each other.
   const annotate = (sprite) => {
@@ -212,7 +228,7 @@ export function assemble(root, session, interactiveLabels = false) {
         })
         detail.push((split) => {
           const blend = ease(split, 0.28, 0.42)
-          const ink = on ? 1 : 1 - 0.73 * ease(split, 0.28, 0.52)
+          const ink = on ? 1 : 1 - 0.29 * ease(split, 0.28, 0.52)
           caption.material.opacity = blend * ink
           literal.material.opacity = (1 - blend) * ink
         })
@@ -279,7 +295,11 @@ export function assemble(root, session, interactiveLabels = false) {
             slice.scale.copy(column.scale)
             for (let k = 0; k < 2; k++) {
               const z = (2 * k - 1) * 1.31
-              tip.set(0, 0, z).multiply(column.scale).applyQuaternion(column.quaternion).add(column.position)
+              tip
+                .set(0, 0, z)
+                .multiply(column.scale)
+                .applyQuaternion(column.quaternion)
+                .add(column.position)
               tether.attributes.position.setXYZ(2 * k, sourceX, 0.52, z)
               tether.attributes.position.setXYZ(2 * k + 1, tip.x, tip.y, tip.z)
               distances.setX(2 * k + 1, Math.hypot(tip.x - sourceX, tip.y - 0.52, tip.z - z))
@@ -369,7 +389,7 @@ export function assemble(root, session, interactiveLabels = false) {
         detail.push((split) => {
           flow.scale.y = (center.position.y + 0.08 - start.y) / (end.y - start.y)
           flow.position.y = start.y * (1 - flow.scale.y)
-          const extent = ease(split, 0.275, 0.42)
+          const extent = ease(split, 0.095, 0.28)
           line.geometry.setDrawRange(0, Math.ceil(extent * 30) * 48)
           point.visible = extent >= 1
         })
@@ -411,9 +431,12 @@ export function assemble(root, session, interactiveLabels = false) {
       action(annotate(badge), 'seek', i)
       for (const [j, n] of values.entries()) {
         const unit = node('unit_' + i + '_' + j)
-        if (i === 1 || i === 2) unit.parent.userData.inspectIndex = j
+        if (i === 1 || i === 2) {
+          unit.parent.userData.inspectIndex = j
+          action(unit.parent, 'seek', i)
+        }
         color(unit, n < 0 ? 0xff7516 : n === 0 ? 0x96a6c2 : i === current ? 0x0e45ff : 0x4eaffb)
-        unit.scale.setScalar(0.106 + Math.min(0.102, Math.abs(n) * 0.126))
+        unit.scale.setScalar(0.096 + Math.min(0.078, Math.abs(n) * 0.103))
       }
     })
     // Keep the original links attached while a bank is lifted by recreating
@@ -490,7 +513,23 @@ export function assemble(root, session, interactiveLabels = false) {
   function showOutput(focus) {
     const frame = session.generation.value.next
     const hasChoices = focus && frame
-    bowl.visible = bowlShadow.visible = node('output_orbit').visible = !hasChoices
+    const text = focus ? session.generation.value.text : session.state.reviewAnswer
+    const meal = mealFor(text)
+    const plated = meal === 'plate'
+    const custard = meal === 'custard'
+    bowlShadow.visible = node('output_orbit').visible = !hasChoices
+    bowl.visible = !hasChoices && !plated
+    plate.visible = !hasChoices && plated
+    plate.position.y = 0.145
+    plate.scale.setScalar(1.13)
+    node('noodle_strands').visible = meal === 'noodles'
+    for (const part of ['white', 'yolk', 'glint'])
+      node('noodle_' + part).visible = !custard && (!text || text.includes('蛋') || !text.includes('番茄'))
+    for (const part of ['bamboo', 'gold', 'lacquer']) node('noodle_' + part).visible = meal === 'noodles'
+    node('noodle_oil').visible = !custard
+    for (const part of ['skin', 'flesh', 'seeds', 'pith'])
+      node('noodle_' + part).visible = !custard && (!text || text.includes('番茄'))
+    color(node('noodle_broth'), custard ? 0xffd46e : 0xf77716)
     for (let i = 0; i < 3; i++) {
       const pad = node('candidate_' + i)
       pad.visible = !!hasChoices
@@ -499,7 +538,7 @@ export function assemble(root, session, interactiveLabels = false) {
       if (!hasChoices) continue
       const candidate = frame.candidates[i]
       const chosen = candidate.text === frame.selected
-      const h = candidate.weight * 0.025
+      let h = Math.max(0.008, candidate.weight * 0.025)
       const bar = node('bar_' + i)
       bar.scale.y = h / 0.63
       bar.position.y = 0.01 + h / 2
@@ -509,11 +548,17 @@ export function assemble(root, session, interactiveLabels = false) {
       const overlay = dynamic(pad)
       const title = annotate(
         label(overlay, candidate.text, 0, h + 0.48, 0, 1.25, 0.71, {
-          small: candidate.weight + '%',
+          small: percent(candidate),
+          live: true,
           background: chosen ? '#1454ed' : '#fff',
           ink: chosen ? '#fff' : '#153767',
         }),
       )
+      // Keep the same meshes, label texture, gauge and ray targets while dragging.
+      readouts.push((next) => {
+        h = Math.max(0.008, next.weight * 0.025)
+        title.userData.setSubline(percent(next))
+      })
       detail.push((split, t, reveal) => {
         const rise = ease(split, 0.01 + i * 0.043, 0.19 + i * 0.043) * reveal
         const size = 0.09 + (h - 0.09) * rise
@@ -534,7 +579,7 @@ export function assemble(root, session, interactiveLabels = false) {
       // The finished answer unlocks a separate exploded view of the food.
       const offsets = {
         broth: 0.09,
-        oil: 0.09,
+        oil: plated ? 0.12 : 0.09,
         strands: 0.51,
         white: 1.21,
         yolk: 1.21,
@@ -548,10 +593,19 @@ export function assemble(root, session, interactiveLabels = false) {
         bamboo: 1.57,
         gold: 1.57,
         lacquer: 1.57,
+        sauce: 0.12,
+        curd: 0.74,
+        folds: 0.74,
       }
       detail.push((split) => {
-        const amount = Math.max(0, (split - 0.42) / 0.58)
-        for (const part of bowl.children) part.position.y = (offsets[part.name.slice(7)] ?? 0) * amount
+        const amount = ease(split, 0.46, 1)
+        for (const part of (plated ? plate : bowl).children) {
+          const name = part.name.slice(plated ? 5 : 7)
+          // The plate's gold trim is fixed to its rim. The bowl's belongs to the chopsticks.
+          const offset = plated && name === 'gold' ? 0 : (offsets[name] ?? 0)
+          const garnish = custard && (name === 'onion' || name === 'lime')
+          part.position.y = offset * amount - (garnish ? 0.068 : 0)
+        }
       })
     }
   }
@@ -562,6 +616,7 @@ export function assemble(root, session, interactiveLabels = false) {
       disposeObject(obj)
     }
     extra.length = 0
+    readouts.length = 0
     pulses = []
     detail = []
     annotations = []
@@ -586,7 +641,9 @@ export function assemble(root, session, interactiveLabels = false) {
       if (overview) base.position.y += (i > 2 ? 0.17 : -0.17) * split
       base.position.x = overview && hot === id ? -0.24 : 0
       info.scale.y = overview && i !== 4 ? 0.055 + 0.945 * split : 1
-      info.position.y = overview ? 0 : split * (currentId === 'output' && bowl.visible ? 0.12 : 0.62)
+      info.position.y = overview
+        ? 0
+        : split * (currentId === 'output' && (bowl.visible || plate.visible) ? 0.12 : 0.62)
       shell.position.y = overview ? 0 : -split * 0.6
       deck.position.y = 0
     }
@@ -620,5 +677,5 @@ export function assemble(root, session, interactiveLabels = false) {
         tag.visible = false
     }
   }
-  return { layers, refresh, pose, fold, fitLabels, ...separation(layers) }
+  return { layers, refresh, tune, pose, fold, fitLabels, ...separation(layers) }
 }

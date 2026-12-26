@@ -20,7 +20,7 @@ def ready(page, step):
     expect(page.locator(".viewer")).to_have_attribute("data-model-state", "ready", timeout=15000)
     expect(page.locator(".viewport canvas")).to_be_visible()
     if step != "intro":
-        expect(page.locator(".lm-scenes")).to_have_attribute("data-scene", step)
+        expect(page.locator(".explanation")).to_have_attribute("data-topic", step)
     after_draw(page)
 
 
@@ -39,6 +39,8 @@ def spread(points):
 
 
 def check_controls(page):
+    page.locator(".start").click()
+    after_draw(page)
     slider = page.get_by_role("slider", name="模型拆解程度")
     bar = page.locator(".viewer-bar")
     expect(slider).to_have_value("100")
@@ -105,40 +107,42 @@ def check_picking(page):
     height = page.locator(".viewport canvas").bounding_box()["height"]
     pick(page, 0, projection(page)[0][1] / height)
     ready(page, "input")
-    expect(page.get_by_test_id("token-text")).to_have_text("番茄")
+    expect(page.locator(".identity strong")).to_have_text("番茄")
     pick(page, .155, .39)
-    expect(page.get_by_test_id("token-text")).to_have_text("鸡蛋")
-    expect(page.get_by_test_id("token-id")).to_have_text("109")
-    expect(page.get_by_test_id("question").locator("mark")).to_have_text("鸡蛋")
+    expect(page.locator(".identity strong")).to_have_text("鸡蛋")
+    expect(page.locator(".identity b").first).to_have_text("109")
+    expect(page.locator(".sentence .lit")).to_have_text("鸡蛋")
 
     page.locator('nav [data-step="embedding"]').click()
     ready(page, "embedding")
-    expect(page.locator('[data-row="109"]')).to_have_attribute("aria-pressed", "true")
+    expect(page.locator('.lookup-example')).to_contain_text("编号 109")
+    page.locator('.open-vector').click()
+    after_draw(page)
     pick(page, -.455, .49)
-    expect(page.locator('[data-row="114"]')).to_have_attribute("aria-pressed", "true")
-    expect(page.get_by_test_id("question").locator("mark")).to_have_text("家里")
+    expect(page.locator('.lookup-example')).to_contain_text("编号 114")
+    expect(page.locator(".sentence .lit")).to_have_text("家里")
 
     page.locator('nav [data-step="attention"]').click()
     ready(page, "attention")
-    expect(page.locator("[data-link]")).to_have_count(4)
+    expect(page.locator('.heat-row.current button.weight')).to_have_count(4)
     pick(page, -.15, .64)
     expect(page.locator('[data-source-id="segment-1"]')).to_have_attribute("aria-pressed", "true")
-    expect(page.locator("[data-weight-for]")).to_have_text(["40%", "60%", "0%", "0%"])
-    expect(page.locator("[data-link]")).to_have_count(2)
+    expect(page.locator('.heat-row.current .weight')).to_have_text(["40%", "60%", "–", "–"])
+    expect(page.locator('.heat-row.current button.weight')).to_have_count(2)
     expect(page.locator('[data-masked="true"]')).to_have_count(2)
 
     page.locator('nav [data-step="ffn"]').click()
     ready(page, "ffn")
-    pick(page, .05, .71)
+    pick(page, .115, .69)
     expect(page.locator('[data-stage="2"]')).to_have_attribute("aria-pressed", "true")
-    expect(page.locator(".vector-bars b")).to_have_count(6)
-    expect(page.locator(".vector-bars .neg")).to_have_count(0)
+    expect(page.locator(".network-grid .chosen button:not(.select-stage)")).to_have_count(6)
+    expect(page.locator(".network-grid .chosen .minus")).to_have_count(0)
 
     page.locator('nav [data-step="output"]').click()
     ready(page, "output")
     pick(page, -.32, .46)
-    expect(page.get_by_test_id("generated")).to_have_text("可以")
-    expect(page.get_by_test_id("next-token")).to_have_text("做")
+    expect(page.locator(".live-answer strong")).to_have_text("可以")
+    expect(page.locator(".prediction-line b").first).to_have_text("做")
     print("PASS 3D ray picking in overview and all five teaching scenes.")
 
 
@@ -149,7 +153,7 @@ def check_labels(page):
         expect(page.locator("[data-layer]")).to_have_count(5)
         page.locator(f'[data-layer="{step}"]').click()
         ready(page, step)
-    expect(page.get_by_test_id("generated")).to_have_count(0)
+    expect(page.locator(".live-answer mark")).to_have_count(0)
     print("PASS all five layer labels and return to overview.")
 
 
@@ -159,13 +163,14 @@ def check_fallback(page):
     expect(viewer.locator(".model-status")).to_be_visible()
     expect(viewer.locator("canvas")).to_be_hidden()
     expect(viewer.locator(".viewer-bar")).to_have_count(0)
+    page.locator('.start').click()
     page.locator('[data-layer="input"]').click()
     expect(viewer).to_have_attribute("data-model-state", "flat")
     page.locator('[data-item-id="token-04"]').click()
-    expect(page.get_by_test_id("token-text")).to_have_text("鸡蛋")
+    expect(page.locator(".identity strong")).to_have_text("鸡蛋")
     page.locator('nav [data-step="attention"]').click()
     page.locator('[data-source-id="segment-1"]').click()
-    expect(page.locator("[data-link]")).to_have_count(2)
+    expect(page.locator('.heat-row.current button.weight')).to_have_count(2)
     print("PASS WebGL unavailable: labels, flat cards and attention still work.")
 
 

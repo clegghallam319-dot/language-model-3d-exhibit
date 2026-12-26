@@ -1,4 +1,5 @@
 import { continuation } from './continuations.js'
+import { atTemperature, sampleCandidate } from './probability.js'
 import { shallowRef, computed, getCurrentScope, onScopeDispose, reactive, readonly } from 'vue'
 import { feedForward, validateLesson } from './lesson.js'
 
@@ -10,7 +11,7 @@ export const steps = Object.freeze([
   { id: 'output', name: '输出预测与回看', label: '接着说', detail: 'AI 怎么一步步拼出回答？' },
 ])
 
-export function createInteraction(lesson, { interval = 1550 } = {}) {
+export function createInteraction(lesson, { interval = 1550, random = Math.random } = {}) {
   validateLesson(lesson)
   const { tokens, attention, ffn, output } = lesson
   const items = { input: tokens, embedding: tokens, attention: attention.segments, ffn: tokens }
@@ -21,42 +22,58 @@ export function createInteraction(lesson, { interval = 1550 } = {}) {
     attention: attention.defaultItemId,
   }
   const current = reactive({
-    stepId: 'intro', selectedItemId: null, isPlaying: false, generationIndex: 0,
-    stageIndex: 0, vectorExpanded: true,
+    stepId: 'intro',
+    selectedItemId: null,
+    isPlaying: false,
+    generationIndex: 0,
+    stageIndex: 0,
+    vectorExpanded: true,
+    temperature: 1,
+    reviewAnswer: '',
   })
   let timer = null
   let lastTokenId = null
   const stepItems = computed(() => items[current.stepId] ?? [])
-  const selected = computed(() => stepItems.value.find(item => item.itemId === current.selectedItemId) ?? null)
-  const questionParts = computed(() => splitQuestion(lesson.question, stepItems.value, current.selectedItemId))
-  const vector = computed(() => current.stepId === 'embedding' ? lesson.embedding.rows[selected.value.tokenId] : [])
+  const selected = computed(
+    () => stepItems.value.find((item) => item.itemId === current.selectedItemId) ?? null,
+  )
+  const questionParts = computed(() =>
+    splitQuestion(lesson.question, stepItems.value, current.selectedItemId),
+  )
+  const vector = computed(() =>
+    current.stepId === 'embedding' ? lesson.embedding.rows[selected.value.tokenId] : [],
+  )
   const attentionSources = computed(() => {
     if (current.stepId !== 'attention') return []
     const example = attention.examples[current.selectedItemId]
-    const target = attention.segments.findIndex(s => s.itemId === current.selectedItemId)
+    const target = attention.segments.findIndex((s) => s.itemId === current.selectedItemId)
     return attention.segments.map((segment, index) => ({
-      ...segment, selected: index === target, masked: index > target,
-      weight: example.find(entry => entry.sourceId === segment.itemId).weight,
+      ...segment,
+      selected: index === target,
+      masked: index > target,
+      weight: example.find((entry) => entry.sourceId === segment.itemId).weight,
     }))
   })
-  const transforms = computed(() => current.stepId === 'ffn' ? feedForward(ffn, selected.value.position) : [])
+  const transforms = computed(() =>
+    current.stepId === 'ffn' ? feedForward(ffn, selected.value.position) : [],
+  )
   // Guided playback uses the original frames until a visitor makes a choice.
   const choices = shallowRef(null)
   const generation = computed(() => {
-    if (choices.value) {
-      const generated = choices.value.map(f => f.selected)
-      const text = generated.join('')
-      const next = continuation(output.frames, generated)
-      return { generated, text, context: lesson.question + text, previous: choices.value.at(-1) ?? null,
-        next, total: generated.length + (next ? 1 : 0) }
-    }
     const frames = output.frames
-    const generated = frames.slice(0, current.generationIndex).map(frame => frame.selected)
+    const history = choices.value ?? frames.slice(0, current.generationIndex)
+    const generated = history.map((frame) => frame.selected)
     const text = generated.join('')
+    const base = choices.value ? continuation(frames, generated) : (frames[current.generationIndex] ?? null)
     return {
-      generated, text, context: lesson.question + text,
-      previous: frames[current.generationIndex - 1] ?? null,
-      next: frames[current.generationIndex] ?? null, total: frames.length,
+      generated,
+      text,
+      history,
+      context: lesson.question + text,
+      previous: history.at(-1) ?? null,
+      base,
+      next: atTemperature(base, current.temperature),
+      total: choices.value ? history.length + (base ? 1 : 0) : frames.length,
     }
   })
   const progress = computed(() => {
@@ -72,11 +89,16 @@ export function createInteraction(lesson, { interval = 1550 } = {}) {
     return true
   }
 
-  function setStep(id) {
-    if (id !== 'intro' && !steps.some(step => step.id === id)) return false
+  function setStep(id, review = false) {
+    if (id !== 'intro' && !steps.some((step) => step.id === id)) return false
     pause()
+    current.reviewAnswer = review ? generation.value.text : ''
     if (current.stepId === id) return true
-    if (choices.value) { choices.value = null; current.generationIndex = 0 }
+    current.temperature = 1
+    if (choices.value) {
+      choices.value = null
+      current.generationIndex = 0
+    }
     if (id === 'intro') {
       current.generationIndex = 0
       lastTokenId = null
@@ -84,12 +106,12 @@ export function createInteraction(lesson, { interval = 1550 } = {}) {
     current.stageIndex = 0
     current.vectorExpanded = true
     current.stepId = id
-    current.selectedItemId = items[id] === tokens ? lastTokenId ?? defaults[id] : defaults[id] ?? null
+    current.selectedItemId = items[id] === tokens ? (lastTokenId ?? defaults[id]) : (defaults[id] ?? null)
     return true
   }
 
   function selectItem(itemId) {
-    if (!stepItems.value.some(item => item.itemId === itemId)) return false
+    if (!stepItems.value.some((item) => item.itemId === itemId)) return false
     pause()
     current.stageIndex = 0
     current.vectorExpanded = true
@@ -102,6 +124,8 @@ export function createInteraction(lesson, { interval = 1550 } = {}) {
     choices.value = null
     pause()
     current.generationIndex = 0
+    current.temperature = 1
+    current.reviewAnswer = ''
     current.stageIndex = 0
     current.vectorExpanded = true
     current.selectedItemId = defaults[current.stepId] ?? null
@@ -114,7 +138,7 @@ export function createInteraction(lesson, { interval = 1550 } = {}) {
     if (current.stepId === 'ffn') current.stageIndex = index
     else {
       if (index === 0) choices.value = null
-      else if (choices.value) {
+      else if (choices.value || (current.temperature !== 1 && index === current.generationIndex + 1)) {
         if (index > current.generationIndex) return choose(generation.value.next.selected)
         choices.value = choices.value.slice(0, index)
       }
@@ -144,7 +168,7 @@ export function createInteraction(lesson, { interval = 1550 } = {}) {
 
   function choose(text) {
     const frame = generation.value.next
-    if (current.stepId !== 'output' || !frame?.candidates.some(c => c.text === text)) return false
+    if (current.stepId !== 'output' || !frame?.candidates.some((c) => c.text === text)) return false
     const history = choices.value ?? output.frames.slice(0, current.generationIndex)
     choices.value = [...history, { ...frame, selected: text }]
     current.generationIndex = choices.value.length
@@ -154,17 +178,43 @@ export function createInteraction(lesson, { interval = 1550 } = {}) {
 
   function dispatch(type, payload) {
     switch (type) {
-      case 'choose': pause(); return choose(payload)
-      case 'set-step': return setStep(payload)
-      case 'select-item': return selectItem(payload)
-      case 'reset': return reset()
+      case 'temperature':
+        if (
+          current.stepId !== 'output' ||
+          !generation.value.next ||
+          !Number.isFinite(payload) ||
+          payload < 0.5 ||
+          payload > 2
+        )
+          return false
+        current.temperature = Math.round(payload * 10) / 10
+        return pause()
+      case 'sample':
+        if (current.stepId !== 'output' || !generation.value.next) return false
+        pause()
+        return choose(sampleCandidate(generation.value.base, current.temperature, random()))
+      case 'review':
+        if (current.stepId !== 'output' || generation.value.next) return false
+        return setStep('intro', true)
+      case 'choose':
+        pause()
+        return choose(payload)
+      case 'set-step':
+        return setStep(payload)
+      case 'select-item':
+        return selectItem(payload)
+      case 'reset':
+        return reset()
       case 'toggle-vector':
         if (current.stepId !== 'embedding') return false
         current.vectorExpanded = !current.vectorExpanded
         return true
-      case 'play': return play(false)
-      case 'replay': return play(true)
-      case 'pause': return pause()
+      case 'play':
+        return play(false)
+      case 'replay':
+        return play(true)
+      case 'pause':
+        return pause()
       case 'step-forward':
       case 'step-back':
       case 'seek': {
@@ -173,14 +223,25 @@ export function createInteraction(lesson, { interval = 1550 } = {}) {
         if (!seek(index)) return false
         return pause()
       }
-      default: return false
+      default:
+        return false
     }
   }
 
   if (getCurrentScope()) onScopeDispose(pause)
   return {
-    lesson, state: readonly(current), dispatch, stepItems, selected, questionParts,
-    attentionSources, vector, transforms, generation, progress, dispose: pause,
+    lesson,
+    state: readonly(current),
+    dispatch,
+    stepItems,
+    selected,
+    questionParts,
+    attentionSources,
+    vector,
+    transforms,
+    generation,
+    progress,
+    dispose: pause,
   }
 }
 
@@ -189,7 +250,11 @@ export function splitQuestion(question, items, selectedId) {
   let end = 0
   for (const item of items) {
     if (item.start > end) parts.push({ text: question.slice(end, item.start) })
-    parts.push({ text: question.slice(item.start, item.end), itemId: item.itemId, active: item.itemId === selectedId })
+    parts.push({
+      text: question.slice(item.start, item.end),
+      itemId: item.itemId,
+      active: item.itemId === selectedId,
+    })
     end = item.end
   }
   if (end < question.length) parts.push({ text: question.slice(end) })

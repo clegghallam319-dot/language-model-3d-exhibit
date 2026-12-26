@@ -11,7 +11,7 @@ from viewer_check import CHROME, OFFLINE, STEPS, after_draw
 
 SIZES = [
     (320, 568), (375, 667), (390, 844), (768, 1024), (568, 320), (667, 375), (820, 540),
-    (1024, 600), (1280, 600), (1280, 720), (1366, 650), (1366, 768),
+    (1024, 600), (1280, 600), (1280, 650), (1280, 720), (1366, 650), (1366, 768),
     (1440, 900), (1536, 864), (1920, 1080),
 ]
 CHECK = """() => {
@@ -32,15 +32,21 @@ CHECK = """() => {
     const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
     if (hit && !element.contains(hit)) errors.push('covered ' + name)
   }
-  const story = bounds('.story'), panel = bounds('.lesson-panel')
+  const story = bounds('.story'), panel = bounds('.explanation')
   if (panel) {
-    if (!story || !story.height || document.querySelectorAll('.beats button').length !== 4)
+    const focused = document.querySelector('.focus-toggle[aria-pressed=true]')
+    if (focused && (!story || !story.height || document.querySelectorAll('.beats button').length !== 4))
       errors.push('missing narration')
-    else if (Math.min(story.right,panel.right) - Math.max(story.left,panel.left) > 1 &&
+    else if (story && Math.min(story.right,panel.right) - Math.max(story.left,panel.left) > 1 &&
              Math.min(story.bottom,panel.bottom) - Math.max(story.top,panel.top) > 1)
       errors.push('panel overlaps narration')
-    if (panel.top < bounds('.question-strip').bottom - 1 ||
+    if (!focused && !bounds('.task')) errors.push('no task hint')
+    if (panel.top < (bounds('.sentence')?.bottom ?? 0) - 1 ||
         panel.bottom > bounds('.pager').top + 1) errors.push('panel overlaps navigation')
+    for (const element of document.querySelectorAll('.chart, .token-grid, .network-grid, .predictions, .heat-grid, .explanation, .beats, .chapter, .intro-copy h2, .reading-stops')) {
+      if (element.scrollWidth > element.clientWidth + 1 || element.scrollHeight > element.clientHeight+2)
+        errors.push('crowded '+element.className+' '+element.clientWidth+'x'+element.clientHeight+' / '+element.scrollWidth+'x'+element.scrollHeight)
+    }
   }
   return errors
 }"""
@@ -51,25 +57,46 @@ def run(browser, url):
     errors = []
     page.on("pageerror", lambda exc: errors.append(str(exc)))
     page.goto(url)
+    def check(label):
+        page.wait_for_selector('.viewer[data-model-state="ready"]', state="attached")
+        after_draw(page)
+        for problem in page.evaluate(CHECK):
+            print(width, height, label, problem, flush=True)
+            errors.append(f"{width}x{height} {label} {problem}")
+
+    def click(selector):
+        page.locator(selector).first.evaluate('button => button.click()')
+
+    check('folded')
     for width, height in SIZES:
         page.set_viewport_size({"width": width, "height": height})
         for chapter in ("intro", *STEPS, "end", "tour"):
             if chapter == "end":
-                page.evaluate("() => {for(let i=0;i<8;i++) document.querySelector('.forward').click()}")
+                # Six common tokens plus three ending tokens stress the third row of the history.
+                for i in (0,0,0,0,0,0,0,1,0,0):
+                    click(f'.answer-options button:nth-child({i+1})')
+                assert page.locator('.history button').count() == 10
             elif chapter == "tour":
                 page.evaluate("document.querySelector('nav .home').click()")
                 page.evaluate("document.querySelector('.tour-entry').click()")
             else:
                 page.evaluate("id => document.querySelector('nav [data-step='+id+']').click()", chapter)
-            page.wait_for_selector('.viewer[data-model-state="ready"]', state="attached")
-            after_draw(page)
-            for problem in page.evaluate(CHECK):
-                print(width, height, chapter, problem, flush=True)
-                errors.append(f"{width}x{height} {chapter} {problem}")
+            check(chapter)
+            if chapter == 'embedding':
+                click('.lookup-button')
+                click('.pin')
+                click('.sentence button:nth-child(5)')
+                check('compare')
+            if chapter in STEPS:
+                click('.focus-toggle')
+                click('.beats button:nth-child(3)')
+                check(chapter+'-detail')
+                click('.focus-toggle')
         page.evaluate("document.querySelector('.help').click()")
-        if page.locator('.guide').evaluate("d => d.scrollHeight > d.clientHeight+1 || d.scrollWidth > d.clientWidth+1"):
+        if page.locator('.guide[open]').evaluate("d => d.scrollHeight > d.clientHeight+1 || d.scrollWidth > d.clientWidth+1"):
             errors.append(f"{width}x{height} help needs scrolling")
-        page.evaluate("document.querySelector('.guide .close').click()")
+            print(width, height, 'help needs scrolling', flush=True)
+        click('.guide[open] .close')
         print(f"Checked {width}x{height}.", flush=True)
     page.close()
     assert not errors, errors

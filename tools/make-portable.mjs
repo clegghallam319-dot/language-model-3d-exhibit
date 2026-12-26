@@ -9,10 +9,11 @@ if (!script || !stylesheet) throw new Error('请先执行 Vite 构建，确认�
 
 const code = await readFile(new URL(script[1], dist), 'utf8')
 const css = await readFile(new URL(stylesheet[1], dist), 'utf8')
-const asset = JSON.parse(await readFile(new URL('../src/data/demo/assets.json', import.meta.url), 'utf8'))
 const exhibits = JSON.parse(await readFile(new URL('../src/exhibit/assets.json', import.meta.url), 'utf8'))
 let inline = ''
-for (const { assetId, url } of [asset, ...Object.values(exhibits)]) {
+// The full exhibit already contains its keyboard and attention layer. The smaller
+// replacement models remain in public/models for users of the separate host API.
+for (const { assetId, url } of [exhibits.language_model]) {
   const bytes = await readFile(new URL(url, dist))
   inline +=
     '<script id="inline-' +
