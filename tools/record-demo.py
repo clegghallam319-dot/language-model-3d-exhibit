@@ -62,7 +62,7 @@ def record(page):
     def chapter(name):
         print('Recording', name, flush=True)
         click('[data-layer="input"]' if name == 'input' else '.next-step')
-        page.locator(f'.explanation[data-topic="{name}"]').wait_for()
+        page.locator(f'.learning[data-experiment="{name}"]').wait_for()
         page.locator('.viewer[data-model-state="ready"]').wait_for()
         viewer = page.locator('.viewer')
         # Keep both camera transitions and the reading pauses in the recording.
@@ -103,64 +103,54 @@ def record(page):
     hold(.7)
     chapter('input')
     click('[data-item-id="token-04"]')
-    assert page.locator('.identity strong').inner_text() == '鸡蛋'
+    assert '15450' in page.locator('.hy-id').inner_text()
     glide()
     hold(1.35)
     chapter('embedding')
-    assert '109' in page.locator('.lookup-example').inner_text()
-    click('.vector-plot button:nth-child(2)')
+    assert '15450' in page.locator('.hy-panel').inner_text()
+    click('.hy-bars button:nth-child(2)')
     glide()
     hold(1.25)
-    click('.pin')
+    click('.hy-pin')
     click('.sentence button:nth-child(3)')
     glide()
     hold(1.65)
     chapter('attention')
-    for idx, weights in ((1,['40%','60%','–','–']),(3,['15%','45%','20%','20%'])):
+    for idx, weights in ((1,['3.75%','25.96%','未读','未读','70.29%']),(3,['1.87%','9.41%','2.30%','17.39%','69.04%'])):
         click(f'[data-source-id="segment-{idx}"]')
-        assert page.locator('.heat-row.current .weight').all_inner_texts()==weights
+        assert page.locator('.hy-bars b').all_inner_texts()==weights
         glide()
         hold(1.55)
-    click('.heat-row.current button.weight:nth-child(3)')
+    click('.hy-bars button:nth-child(2)')
     glide()
     hold(1.4)
     chapter('ffn')
     assert page.locator('[data-stage="3"]').get_attribute('aria-pressed')=='true'
-    click('.network-grid>div:nth-child(2) button:nth-child(3)')
+    click('[data-stage="1"]')
+    click('.hy-bars button:nth-child(2)')
     glide()
-    assert page.locator('.network-grid .inspected').all_inner_texts() == ['-1.02','0']
+    assert page.locator('.hy-row.inspecting').count() == 1
     hold(1.45)
     chapter('output')
     click('.focus-toggle')
     glide(10)
-    x,y=point('#temperature',1/3)
-    drag((x,y),point('#temperature',.96),20)
-    glide(5)
+    assert '85.98%' in page.locator('.hy-bars').inner_text()
+    click('.hy-paths button:last-child')
+    assert '72.11%' in page.locator('.hy-bars').inner_text()
     hold(1.6)
-    click('.reset-temp')
-    glide(5)
-    for i in range(8):
-        click('.answer-options button:first-child')
-        glide(9)
-        hold(.39 if i < 7 else 1.65)
-    assert page.locator('.live-answer strong').inner_text() == '可以做一碗番茄鸡蛋面。'
-    click('.history button:nth-child(4)')
-    glide(9)
-    hold(1.2)
-    for i in (3,1,1,1):
+    for i in (1,1,3):
         click(f'.answer-options button:nth-child({i})')
         glide(9)
-        hold(.48)
-    assert page.locator('.live-answer strong').inner_text() == '可以做一道番茄炒蛋。'
+        hold(.55)
+    click('.undo-word')
+    glide(9)
+    click('.answer-options button:first-child')
     hold(1.5)
-    click('.focus-toggle')
-    click('.beats button:nth-child(4)')
-    glide(14)
-    hold(1.6)
+    result = page.locator('.live-answer strong').inner_text()
     click('.next-step')
     for _ in range(32):
         capture()
-    assert page.locator('.answer-bubble').inner_text() == '可以做一道番茄炒蛋。'
+    assert result in page.locator('.answer-bubble').inner_text()
     hold(2.6)
     assert not errors, errors
     return frames

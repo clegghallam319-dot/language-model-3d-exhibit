@@ -3,49 +3,56 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import ModelViewer from './ModelViewer.vue'
 import Icon from './Icon.vue'
 import { steps } from '../state/interaction.js'
-import { formatValue } from '../state/lesson.js'
+import { asPercent, exampleWords } from '../hunyuan/session.js'
 
 const props = defineProps({ motion: Boolean, interaction: { type: Object, required: true } })
 const emit = defineEmits(['explore', 'exit'])
 const session = props.interaction
 const { lesson, dispatch, state } = session
-const egg = lesson.tokens.find((t) => t.itemId === lesson.guide.input[0])
+const egg = lesson.tokens.find((t) => t.text === '鸡蛋')
 const parts = lesson.attention.segments
 const food = parts[1]
 const last = parts.at(-1)
-const frames = lesson.output.frames
+const secondsPerWord = 3
+// The tour picks the top measured token three times. Manual choices remain unrestricted.
+const path = session.sample.paths[1]
+const words = exampleWords
+function showWords(count) {
+  session.changePath(1)
+  for (const item of words.slice(0, count)) session.pick(item.text)
+}
 const scenes = [
   {
     id: 'input',
     item: egg,
     split: 22,
     seconds: 5,
-    title: '先把问题拆小',
-    text: '模型先把句子切成一串词元。看看卡片上的字，连问号也可以单独占一张。',
+    title: '把一句话拆成小积木',
+    text: '一句话可以拆成一块块小积木，每块叫一个词元。你找到那块小问号了吗？',
   },
   {
     id: 'input',
     item: egg,
     split: 100,
     seconds: 6,
-    title: '编号和位置有何不同？',
-    text: '上层卡片的编号用来认出词元。下层记录它在句子里的位置，从 0 开始数。',
+    title: '鸡蛋也有学号吗？',
+    text: '词表就像花名册。看「鸡蛋」卡上的学号，哪怕它排到队伍最前面，学号也不变。',
   },
   {
     id: 'embedding',
     item: egg,
     split: 100,
     seconds: 6,
-    title: '用编号查一行数',
-    text: '嵌入表给每个编号配了一组数，这组数叫向量。蓝柱向上是正数，橙柱向下是负数。',
+    title: '凭学号领数字卡',
+    text: '用学号打开抽屉，取出一张写有 1024 个数的卡片。这组数叫向量，我们先看前 4 个。',
   },
   {
     id: 'attention',
     item: last,
     split: 100,
     seconds: 7,
-    title: '哪些内容能帮上忙？',
-    text: '读到最后一段时，四段都能参与。沿连线把各段的信息乘以对应比例，再加起来。这里用四个片段简化演示。',
+    title: '把注意力分给谁？',
+    text: 'AI 把注意力分给读过的线索。问题前还有两张提示卡，写着“对话开始”和“你来提问”。',
   },
   {
     id: 'attention',
@@ -53,7 +60,7 @@ const scenes = [
     split: 28,
     seconds: 6,
     title: '为什么少了两条线？',
-    text: '把观察位置移回食材这一段。后面的两段此时不可见，权重降到零。这叫因果遮罩。',
+    text: '书签退到食材这里。后面的晚饭和提问还没读到，所以只剩两条线。',
   },
   {
     id: 'ffn',
@@ -61,8 +68,8 @@ const scenes = [
     stage: 1,
     split: 28,
     seconds: 6,
-    title: '把向量展开',
-    text: '前馈网络在每个位置使用同一套规则。用一组新示例看，第一次线性变换把 4 个数重新组合成 6 个数。',
+    title: '厨师的口味卡',
+    text: '就像用一篮食材试做许多道菜，前馈网络把 1024 个数搭配成 3584 个。这里放大看前 6 个。',
   },
   {
     id: 'ffn',
@@ -70,8 +77,8 @@ const scenes = [
     stage: 2,
     split: 63,
     seconds: 5,
-    title: '负数变成了零',
-    text: '这一步用 ReLU 激活函数。顺着橙色节点的连线看，负数变成了灰色的零，正数保持不变。',
+    title: '给数字拧旋钮',
+    text: '每个数都有自己的旋钮，叫作门控。拧一下，数能变大、变小，还能改变正负。',
   },
   {
     id: 'ffn',
@@ -79,22 +86,22 @@ const scenes = [
     stage: 3,
     split: 100,
     seconds: 5,
-    title: '回到原来的维度',
-    text: '第二次线性变换把 6 个数投影回 4 个数。数的个数和开始时一样，表示的内容已经更新。',
+    title: '装回数字卡',
+    text: '把 3584 个数重新搭配，装回 1024 格卡片。看前 4 格，里面的数已经变啦！',
   },
   {
     id: 'output',
     split: 62,
-    seconds: frames.length * 1.5,
-    title: '一次只接一个词元',
-    text: '每轮把蓝色的候选接到回答末尾。下一轮会把问题和刚生成的内容一起考虑。概率表示接续的可能性。',
+    seconds: (words.length + 1) * secondsPerWord,
+    title: '来玩词语接龙',
+    text: '从“' + path.prefix + '”开始，每次都接排第一的词。第一轮，“鸡蛋”的机会是 ' + asPercent(words[0].p) + '。',
   },
   {
     id: 'output',
     split: 100,
     seconds: 6,
-    title: '一碗面就这样出现了',
-    text: '连最后的句号也是一个词元。模型生成的是文字，拆开的这碗面展示了文字描述的内容。',
+    title: '开饭啦！',
+    text: '我们请 AI 只推荐一种晚饭。接上“鸡蛋”和“面”后，句号排第一，这句话就说完啦！',
   },
 ]
 const duration = scenes.reduce((n, s) => n + s.seconds, 0)
@@ -122,7 +129,8 @@ function enter(i) {
   dispatch('set-step', cue.id)
   if (cue.item) dispatch('select-item', cue.item.itemId)
   if (cue.stage !== undefined) dispatch('seek', cue.stage)
-  if (cue.id === 'output') dispatch('seek', i === scenes.length - 1 ? frames.length : 0)
+  if (cue.id === 'embedding' && !state.vectorExpanded) dispatch('toggle-vector')
+  if (cue.id === 'output') showWords(i === scenes.length - 1 ? words.length : 0)
   previous = performance.now()
 }
 function tick() {
@@ -133,8 +141,8 @@ function tick() {
   if (complete.value) return pause()
   if (elapsed.value >= scene.value.seconds) return enter(index.value + 1)
   if (scene.value.id === 'output' && index.value < scenes.length - 1) {
-    const target = Math.floor(elapsed.value / 1.5)
-    if (state.generationIndex !== target) dispatch('seek', target)
+    const target = Math.floor(elapsed.value / secondsPerWord)
+    if (state.generationIndex !== target) showWords(target)
   }
 }
 function loaded() {
@@ -201,7 +209,7 @@ defineExpose({ pause })
           <template v-else-if="index === 1"
             ><span class="chosen">{{ egg.text }}</span
             ><span>编号 {{ egg.tokenId }}</span
-            ><span>位置 {{ egg.position }}</span></template
+            ><span>排第 {{ egg.position + 1 }} 个</span></template
           >
           <template v-else-if="index === 2"
             ><span class="chosen">{{ egg.tokenId }}</span
@@ -209,7 +217,7 @@ defineExpose({ pause })
               v-for="(v, i) in session.vector.value"
               :key="i"
               :class="{ negative: v < 0 }"
-              >{{ formatValue(v) }}</span
+              >{{ session.formatVector(v) }}</span
             ></template
           >
           <template v-else-if="scene.id === 'attention'">
@@ -219,8 +227,9 @@ defineExpose({ pause })
                 :key="s.itemId"
                 :class="{ chosen: s.selected, muted: s.masked }"
               >
-                <span>{{ s.text }}</span><b>{{ s.weight }}%</b>
+                <span>{{ s.name }}</span><b>{{ s.masked ? '未读' : s.label }}</b>
               </div>
+              <div><span>开场提示</span><b>{{ asPercent(session.selected.value.control) }}</b></div>
             </div>
           </template>
           <template v-else-if="scene.id === 'ffn'"
@@ -228,16 +237,15 @@ defineExpose({ pause })
               v-for="(v, i) in session.transforms.value[state.stageIndex]"
               :key="i"
               :class="{ negative: v < 0, neutral: v === 0 }"
-              >{{ formatValue(v) }}</span
+              >{{ session.formatVector(v) }}</span
             ></template
           >
           <template v-else
-            ><span v-if="!state.generationIndex">第一个词元会是什么？</span
-            ><span
-              v-for="(word, i) in session.generation.value.generated"
+            ><span>{{ path.prefix }}</span><span
+              v-for="(word, i) in session.generation.value.history"
               :key="i"
               :class="{ chosen: i === state.generationIndex - 1 }"
-              >{{ word }}</span
+              >{{ word.text }}</span
             ></template
           >
         </div>

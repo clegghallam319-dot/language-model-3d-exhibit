@@ -14,7 +14,7 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 OFFLINE = ROOT / "探秘语言模型-3D交互展.html"
 CHROME = Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "Google/Chrome/Application/chrome.exe"
-LESSON = json.loads((ROOT / "src/data/demo/lesson.json").read_text(encoding="utf-8"))
+LESSON = json.loads((ROOT / "src/hunyuan/sample.json").read_text(encoding="utf-8"))
 
 
 def check_attention(page, weights, visible):
@@ -51,14 +51,13 @@ def serve(directory):
 
 def select_step(page, name):
     page.locator(f'nav [data-step="{name}"]').click()
-    expect(page.locator(".explanation")).to_have_attribute("data-topic", name)
+    expect(page.locator(".learning.hy")).to_have_attribute("data-experiment", name)
 
 
 def check_token(page, token):
     expect(page.locator(".sentence .lit")).to_have_text(token["text"])
-    expect(page.locator(".identity strong")).to_have_text(token["text"])
-    expect(page.locator(".identity b")).to_have_text([str(token["tokenId"]),str(token["position"])])
-    expect(page.locator('.token-chart [aria-pressed="true"]')).to_have_attribute("data-item-id", token["itemId"])
+    expect(page.locator(".hy-id b")).to_have_text(str(token["id"]))
+    expect(page.locator('.hy-panel .hy-keygrid [aria-pressed="true"] small')).to_have_text(str(token["id"]))
 
 
 def snapshot(page, name):
@@ -75,89 +74,87 @@ def check_offline(browser):
     page.goto(OFFLINE.as_uri())
     expect(page.locator('.viewer')).to_have_attribute("data-model-state","ready",timeout=20000)
     snapshot(page,"overview")
-    select_step(page,"input")
+    page.locator('.start').click()
+    page.locator('.start').click()
+    expect(page.locator(".hy-id b")).to_have_text("37508")
     for token in LESSON["tokens"]:
-        page.locator(f'[data-item-id="{token["itemId"]}"]').click()
-        check_token(page,token)
+        page.locator('.hy-keygrid button', has_text=token['text']).first.click()
+        check_token(page, token)
     page.locator('.sentence button').nth(4).press("Enter")
     check_token(page,LESSON["tokens"][4])
     snapshot(page,"input")
     select_step(page,"embedding")
     expect(page.locator('.next-step')).to_be_disabled()
-    page.locator('.lookup-button').press("Space")
+    page.locator('.hy-open').press("Space")
     expect(page.locator('.next-step')).to_be_enabled()
-    expect(page.locator('.vector-plot b')).to_have_text(['0.72','-0.31','0.47','-0.09'])
-    page.locator('.pin').click()
+    expect(page.locator('.hy-bars b')).to_have_text(['0.00812','-0.02954','-0.02808','0.00068'])
+    page.locator('.hy-pin').click()
     page.locator('.sentence button').nth(2).click()
-    expect(page.locator('.vector-plot b')).to_have_text(['0.20','-0.50','0.80','0.10'])
-    expect(page.locator('.vector-plot small')).to_have_text(['0.72','-0.31','0.47','-0.09'])
-    page.locator('.vector-plot button').nth(1).click()
-    expect(page.locator('.callout')).to_contain_text('-0.50')
+    expect(page.locator('.hy-bars b')).to_have_text(['0.00043','0.00699','-0.01215','-0.01245'])
+    expect(page.locator('.hy-reference')).to_have_count(4)
+    expect(page.locator('.hy-reference').first).to_have_attribute('title', '鸡蛋 · 0.00812')
+    page.locator('.hy-bars button').nth(1).click()
+    expect(page.locator('.callout')).to_contain_text('0.00699')
     page.keyboard.press('Escape')
     expect(page.locator('.story')).to_have_count(0)
     snapshot(page,"embedding")
     select_step(page,"attention")
-    for i,part in enumerate(LESSON['attention']['segments']):
-        row = page.locator('.heat-row:not(.axes)').nth(i)
-        row.locator('.select-row').click()
-        expect(row.locator('.select-row')).to_have_attribute('aria-pressed','true')
-        weights = LESSON['attention']['examples'][part['itemId']]
-        expect(row.locator('.weight')).to_have_text([str(c['weight'])+'%' if j<=i else '–' for j,c in enumerate(weights)])
+    # Check each reading stop, including the two prefix markers' separate share.
+    for i,position in enumerate([1,7,8,11]):
+        part = page.locator('.reading-stops button').nth(i)
+        part.click()
+        expect(part).to_have_attribute('aria-pressed','true')
+        t = LESSON['tokens'][position]
+        w = t['weights']
+        parts = [sum(w[:2]), sum(w[2:8]), w[8], sum(w[9:]), t['control']]
+        expect(page.locator('.hy-bars b')).to_have_text(
+            [f'{100*p:.2f}%' if j <= i or j == 4 else '未读' for j,p in enumerate(parts)])
         expect(page.locator('[data-masked="true"]')).to_have_count(3-i)
-        expect(page.locator('.sentence .lit')).to_have_text(part['text'])
+        expect(page.locator('.sentence .lit')).to_have_text(t['text'])
     snapshot(page,"attention")
-    page.get_by_role('button',name='读到晚饭，参考食材 50%').click()
-    expect(page.locator('.callout')).to_contain_text('50%')
-    expect(page.locator('.story p')).to_contain_text('番茄、鸡蛋和面条')
-    expect(page.locator('.sentence .lit')).to_have_text('晚饭')
-    page.get_by_role('button',name='读到提问，参考家里有 15%').click()
-    expect(page.locator('.callout')).to_contain_text('15%')
-    expect(page.locator('.heat-row.current .weight[aria-pressed=true]')).to_have_text('15%')
+    page.locator('.hy-bars button').first.click()
+    expect(page.locator('.callout')).to_contain_text('1.87%')
+    expect(page.locator('.story p')).to_contain_text('1.87%')
+    page.keyboard.press('Escape')
+    page.locator('.sentence button').nth(2).click()
     select_step(page,"ffn")
     for i in range(4):
         page.locator('.network-stops button').nth(i).click()
-        expect(page.locator('.network-grid .chosen')).to_have_count(1)
-        expect(page.locator('.network-grid .chosen button:not(.select-stage)')).to_have_count([4,6,6,4][i])
-    page.locator('.network-grid>div').nth(1).locator('button').nth(2).click()
-    expect(page.locator('.network-grid .inspected')).to_have_text(['-1.02','0'])
-    expect(page.locator('.callout')).to_contain_text('-1.02 → 0.00')
-    page.locator('.learn-more').click()
-    expect(page.locator('.calculation')).to_contain_text('-1.015')
+        expect(page.locator('.hy-bars button')).to_have_count([4,6,6,4][i])
+    page.locator('[data-stage="1"]').click()
+    page.locator('.hy-bars button').nth(1).click()
+    expect(page.locator('.callout')).to_contain_text('-0.05897 → -0.00003')
+    page.locator('.hy-source').click()
+    expect(page.locator('.hy-about')).to_contain_text('SiLU')
     page.keyboard.press('Escape')
     snapshot(page,"ffn")
     select_step(page,"output")
-    # Temperature adjusts a distribution, without adding a token or changing the branch.
-    page.locator('#temperature').fill('0.5')
-    expect(page.locator('.prediction-line strong')).to_have_text(['85%','12%','3%'])
-    page.locator('.prediction-line').nth(1).click()
-    expect(page.locator('.callout')).to_contain_text('12%')
-    expect(page.locator('.live-answer mark')).to_have_count(0)
+    expect(page.locator('.hy-bars b')).to_have_text(['85.98%','2.77%','2.72%','8.53%'])
+    page.locator('.hy-bars button').nth(1).click()
+    expect(page.locator('.callout')).to_contain_text('2.77%')
+    expect(page.locator('.undo-word')).to_have_count(0)
     page.locator('.focus-toggle').click()
-    page.locator('.reset-temp').click()
-    page.locator('.sample-one').click()
-    assert page.locator('.live-answer mark').inner_text() in ('可以','建议','不妨')
+    page.locator('.answer-options button').last.click()
+    expect(page.locator('.live-answer strong')).to_contain_text('番茄蛋')
     page.locator('.undo-word').click()
-    expect(page.locator('.live-answer mark')).to_have_count(0)
-    for i,frame in enumerate(LESSON['output']['frames']):
-        expect(page.locator('.prediction-line b')).to_have_text([c['text'] for c in frame['candidates']])
-        expect(page.locator('.prediction-line strong')).to_have_text([str(c['weight'])+'%' for c in frame['candidates']])
-        page.locator('.answer-options button').first.click()
-        expect(page.locator('.live-answer mark')).to_have_text(frame['selected'])
-    expect(page.locator('.live-answer strong')).to_have_text(LESSON['answer'])
-    expect(page.locator('.history button')).to_have_count(8)
-    snapshot(page,"output")
-    page.locator('.history button').nth(3).click()
-    expect(page.locator('.live-answer strong')).to_have_text('可以做一')
-    for i in [2,0,0,0]:
+    expect(page.locator('.undo-word')).to_have_count(0)
+    choices = LESSON['paths'][1]['choices']
+    answer = LESSON['paths'][1]['prefix']
+    for i in [0,0,0]:
+        expect(page.locator('.hy-bars button span')).to_have_text([{'。':'句号','。\n':'句号换行','，':'逗号'}.get(c['text'], c['text']) for c in choices])
+        expect(page.locator('.hy-bars button b')).to_have_text([f"{c['p']*100:.2f}%" for c in choices])
         page.locator('.answer-options button').nth(i).click()
-    expect(page.locator('.live-answer strong')).to_have_text('可以做一道番茄炒蛋。')
+        answer += choices[i]['text']
+        choices = choices[i].get('next')
+    expect(page.locator('.live-answer strong')).to_have_text(answer)
+    snapshot(page,'output')
     page.locator('.next-step').click()
-    expect(page.locator('.answer-bubble')).to_have_text('可以做一道番茄炒蛋。')
+    expect(page.locator('.answer-bubble')).to_contain_text(answer)
     page.locator('.start').click()
-    check_token(page,LESSON["tokens"][2])
-    assert not [r for r in requests if r.startswith(('http:', 'https:'))], requests
+    check_token(page,LESSON['tokens'][2])
+    assert not [r for r in requests if r.startswith(('http:', 'https:'))]
     context.close()
-    print("PASS offline: 13 tokens, keyboard, comparison, causal masks, ReLU inspection, temperature, branches and recap.")
+    print("PASS offline: 12 tokens, comparison, masking, gating, probability, undo and recap.")
 
 
 def check_touch(browser):
@@ -167,13 +164,13 @@ def check_touch(browser):
     expect(page.locator('.viewer')).to_have_attribute('data-model-state','ready',timeout=20000)
     page.locator('.start').tap()
     page.locator('[data-layer="output"]').tap()
-    page.locator('.prediction-line').last.tap()
-    expect(page.locator('.callout')).to_contain_text('12%')
+    page.locator('.hy-bars button').last.tap()
+    expect(page.locator('.callout')).to_contain_text('2.72%')
     page.locator('.focus-toggle').tap()
     page.locator('.answer-options button').last.tap()
-    expect(page.locator('.live-answer mark')).to_have_text('不妨')
+    expect(page.locator('.live-answer strong')).to_contain_text('番茄蛋')
     page.locator('.undo-word').tap()
-    expect(page.locator('.live-answer mark')).to_have_count(0)
+    expect(page.locator('.undo-word')).to_have_count(0)
     page.close()
     print("PASS touch: inspect smallest candidate, accept and undo.")
 
@@ -189,17 +186,17 @@ def check_guide(browser):
     page.locator('.start').tap()
     page.locator('.start').tap()
     for step in ('input','embedding','attention','ffn','output'):
-        expect(page.locator('.explanation')).to_have_attribute('data-topic',step)
-        page.locator('.learn-more').tap()
-        expect(page.locator('.principle[open]')).to_be_visible()
-        expect(page.locator('#explain-title')).to_be_visible()
+        expect(page.locator('.learning.hy')).to_have_attribute('data-experiment',step)
+        page.locator('.hy-source').tap()
+        expect(page.locator('.hy-about[open]')).to_be_visible()
+        expect(page.locator('.hy-about')).to_contain_text('Hunyuan-0.5B-Instruct')
         page.keyboard.press('Escape')
-        expect(page.locator('.learn-more')).to_be_focused()
+        expect(page.locator('.hy-source')).to_be_focused()
         if step == 'embedding':
-            page.locator('.lookup-button').tap()
+            page.locator('.hy-open').tap()
         if step != 'output':
             page.locator('.next-step').tap()
-    expect(page.locator('.next-step')).to_be_disabled()
+    expect(page.locator('.hy-bars')).to_contain_text('85.98%')
     page.close()
     print("PASS help, all five principle dialogs, return of focus and navigation.")
 
@@ -213,15 +210,16 @@ def check_fallback(browser):
         page.route("**/models/language-model.glb",lambda route:route.abort())
         page.reload()
         expect(page.locator('.viewer')).to_have_attribute("data-model-state","failed")
+        page.locator('.start').click()
         select_step(page,"input")
         page.locator('[data-item-id="token-04"]').click()
         check_token(page,LESSON["tokens"][4])
         select_step(page,"embedding")
-        page.locator('.lookup-button').click()
-        expect(page.locator('.vector-plot button')).to_have_count(4)
+        page.locator('.hy-open').click()
+        expect(page.locator('.hy-bars button')).to_have_count(4)
         select_step(page,"output")
         page.locator('.answer-options button').nth(1).click()
-        expect(page.locator('.live-answer mark')).to_have_text('建议')
+        expect(page.locator('.live-answer strong')).to_contain_text('番茄炒')
         page.close()
     print("PASS HTTP model, missing file, fallback data and branch selection.")
 

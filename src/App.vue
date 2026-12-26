@@ -1,24 +1,20 @@
 <script setup>
 import { computed, nextTick, onMounted, onBeforeUnmount, ref } from 'vue'
-import { createInteraction, steps } from './state/interaction.js'
-import lesson from './data/demo/lesson.json'
+import { steps } from './state/interaction.js'
+import { createMeasuredSession, exampleWords } from './hunyuan/session.js'
 import Icon from './exhibit/Icon.vue'
 import ModelViewer from './exhibit/ModelViewer.vue'
 import GuidedTour from './exhibit/GuidedTour.vue'
 import LessonPanel from './exhibit/LessonPanel.vue'
+import PlayPrompt from './exhibit/PlayPrompt.vue'
+import './hunyuan/measured.css'
 
-const interaction = createInteraction(lesson, { interval: 1350 })
-const { state, dispatch } = interaction
+// The overview, tour, model and readouts share a single offline inference trace.
+const session = createMeasuredSession('intro')
+const { sample, state, stepItems, selected, attentionSources, generation, dispatch, reading } = session
 const names = ['词元输入', '词元嵌入', '注意力机制', '前馈网络', '输出预测']
-const prompts = [
-  '一句话能拆成多少个词元？',
-  '怎样用编号找到一组数？',
-  '读到这里，能参考哪些内容？',
-  '数字为什么先变多，再变少？',
-  '换一个词，回答会怎样变？',
-]
-const chapter = computed(() => steps.findIndex((s) => s.id === state.stepId))
-const overview = computed(() => chapter.value === -1)
+const chapter = computed(() => steps.findIndex(s => s.id === state.stepId))
+const overview = computed(() => state.stepId === 'intro')
 const touring = ref(false)
 const tour = ref()
 const motion = ref(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -31,35 +27,22 @@ const expanded = ref(false)
 const recap = ref(false)
 const inDetail = computed(() => !!viewer.value?.detailMode)
 const hasModel = computed(() => viewer.value?.status === 'ready')
-const { selected, generation, questionParts, progress } = interaction
-const done = computed(() => {
-  if (chapter.value >= 3) return progress.value.index === progress.value.max
-  return chapter.value === 1 ? state.vectorExpanded : false
-})
-const depth = computed(() => {
-  if (overview.value) return expanded.value ? 100 : 0
-  return [48, done.value ? 58 : 15, 56, [0, 28, 63, 100][state.stageIndex], 46][chapter.value]
-})
-const stageNames = ['输入', '展开', '激活', '投影']
-const stageHints = [
-  '点「展开」，看 4 个输入怎样连到 6 个节点。',
-  '点「激活」，观察橙色小球的变化。',
-  '点表格中间两行的数字，对比激活前后。',
-  '点「输入」，对照第一排和最后一排的数字。',
-]
-const lastWord = computed(() => generation.value.generated.at(-1))
-function act(id) {
-  if (chapter.value === 3) dispatch('seek', id)
-  else if (chapter.value === 4) dispatch('choose', id)
-  else if (chapter.value === 1 && !state.vectorExpanded) dispatch('toggle-vector')
-  else if (id) dispatch('select-item', id)
-}
+const depth = computed(() => overview.value ? (expanded.value ? 100 : 0)
+  : [46, state.vectorExpanded ? 58 : 16, 56, [0, 28, 63, 100][state.stageIndex], 42][chapter.value])
+const stages = ['输入', '展开', '门控', '投影']
+const inputs = ['自由回答', '一碗番茄', '一道番茄']
+const example = sample.paths[1]
+const exampleAnswer = example.prefix + exampleWords.map(item => item.text).join('')
+const atProjection = computed(() => chapter.value === 3 && state.stageIndex === 3)
+const nudge = computed(() => !inDetail.value && (atProjection.value || (chapter.value === 2 && state.readingStep === 4)))
+
 function startTour() {
-  dispatch('set-step', 'intro')
+  session.reset()
   dispatch('set-step', 'input')
   touring.value = true
   window.scrollTo({ top: 0, behavior: 'instant' })
 }
+
 async function navigate(id, review = false) {
   if (!touring.value && id === state.stepId && id !== 'intro') return
   const takeover = touring.value && state.stepId === id
@@ -67,13 +50,8 @@ async function navigate(id, review = false) {
   touring.value = false
   recap.value = review
   expanded.value = review || id === 'intro'
-  if (review) dispatch('review')
-  else dispatch('set-step', id)
-  if (!takeover) {
-    if (id === 'attention') dispatch('select-item', 'segment-3')
-    if (id === 'embedding' && state.vectorExpanded) dispatch('toggle-vector')
-    if (id === 'ffn' || id === 'output') dispatch('seek', 0)
-  }
+  if (id === 'intro') session.reset(review)
+  else if (!takeover) dispatch('set-step', id)
   await nextTick()
   heading.value?.focus({ preventScroll: true })
   document.querySelector('.site-nav [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' })
@@ -191,7 +169,7 @@ onBeforeUnmount(() => {
       v-if="touring"
       ref="tour"
       :motion="motion"
-      :interaction="interaction"
+      :interaction="session"
       @explore="navigate(state.stepId)"
       @exit="navigate('intro')"
     />
@@ -202,184 +180,113 @@ onBeforeUnmount(() => {
           >互动科普展
         </div>
         <h1 ref="heading" tabindex="-1">
-          <template v-if="recap">一块接一块，<br />回答就出来了</template
-          ><template v-else><em>AI</em> 是怎样<br />生成回答的？</template>
+          <template v-if="recap">接了三块，<br />看看你的回答</template
+          ><template v-else>晚饭吃什么<span class="pop-question">？</span><br />看 <em>AI</em> 怎么答<span class="pop-bang">！</span></template>
         </h1>
         <div class="conversation">
           <div class="utterance">
             <span class="speaker"><Icon name="user" /></span>
-            <p class="question-bubble">{{ lesson.question }}</p>
+            <p class="question-bubble">{{ sample.question }}</p>
           </div>
           <div class="utterance response">
             <span class="speaker"><Icon name="sparkle" /></span>
-            <p class="answer-bubble">{{ state.reviewAnswer || lesson.answer }}</p>
+            <p class="answer-bubble">{{ state.reviewAnswer || exampleAnswer }}</p>
           </div>
         </div>
-        <p class="route">
-          {{
-            expanded
-              ? '拆成小块 → 查找数字 → 联系前文 → 加工数字 → 接出回答'
-              : '展开右边的模型，看看一句话经历了什么。'
-          }}
-        </p>
+        <div class="route hy-origin">
+          <p v-if="expanded">点一层，看看这碗面是怎么“想”出来的！</p>
+          <p v-else>从一个问号，到一碗面，中间发生了什么？</p>
+          <small>实测数据来自腾讯混元 Hunyuan-0.5B-Instruct</small>
+        </div>
         <div class="hero-actions">
           <button v-if="!expanded" class="start" @click="expanded = true">
             展开模型<Icon name="arrow" />
           </button>
           <button v-else class="start" @click="navigate('input')">
-            {{ recap ? '再探索一次' : '开始探索' }}<Icon name="arrow" />
+            {{ recap ? '再探索一次' : '从第一步开始' }}<Icon name="arrow" />
           </button>
           <button class="tour-entry" @click="startTour"><Icon name="play" />自动导览</button>
         </div>
       </section>
       <div id="assembly-slot" class="model-slot" />
     </main>
-    <main v-else class="learning">
+    <main v-else class="learning hy" :data-experiment="state.stepId">
       <header class="chapter">
         <div>
           <span>0{{ chapter + 1 }}</span> / 05
         </div>
         <h1 tabindex="-1" ref="heading">{{ names[chapter] }}</h1>
-        <p>{{ prompts[chapter] }}</p>
         <button
           v-if="hasModel"
           class="focus-toggle"
+          :class="{ invited: viewer?.embeddingGuide?.invite }"
           :aria-pressed="inDetail"
           @click="viewer.toggleDetail()"
         >
+          <Icon v-if="viewer?.embeddingGuide?.invite" class="focus-arrow" name="arrow" />
           <Icon :name="inDetail ? 'shrink' : 'box'" />{{ inDetail ? '退出特写' : '拆解特写' }}
         </button>
       </header>
-      <div class="sentence" role="group" :aria-label="chapter === 4 ? '原问题' : '点选原句中的片段'">
-        <template v-for="(p, i) in questionParts" :key="i">
-          <button
-            v-if="p.itemId"
-            :aria-pressed="p.active"
-            :class="{ lit: p.active }"
-            @click="dispatch('select-item', p.itemId)"
-          >
-            {{ p.text }}
-          </button>
-          <span v-else>{{ p.text }}</span>
+      <PlayPrompt v-if="!inDetail" :step="state.stepId" :selected="selected.text" :token-id="selected.id" :expanded="state.vectorExpanded"
+        :comparison="viewer?.embeddingGuide"
+        :stage="state.stageIndex" :generation="generation" :reading-step="state.readingStep" :strongest="reading.strongest" />
+      <div class="sentence" role="group" :aria-label="chapter === 4 ? '混元收到的回答要求' : '点选问题中的词元'">
+        <template v-if="chapter !== 4">
+          <button v-for="t in stepItems" :key="t.id" :aria-pressed="t.id === selected.id"
+            :class="{ lit: t.id === selected.id, 'read-part': chapter === 2 && t.position >= reading.first && t.position < reading.last }" @click="session.select(t.itemId)">{{ t.text }}</button>
         </template>
+        <span v-else class="answer-rule"><b>回答要求</b>{{ sample.answerInstruction }}</span>
       </div>
       <section class="lab">
-        <output v-if="chapter === 4" class="live-answer" aria-live="polite">
-          <span>{{ done ? '你的回答' : '正在接句子' }}</span>
-          <strong v-if="generation.text"
-            >{{ generation.generated.slice(0, -1).join('')
-            }}<mark :key="state.generationIndex">{{ lastWord }}</mark></strong
-          >
-          <strong v-else>选一个词元开头</strong>
-          <button
-            v-if="state.generationIndex"
-            class="undo-word"
-            @click="dispatch('step-back')"
-            aria-label="退一个词元"
-          >
-            <Icon name="reset" />撤回
-          </button>
-        </output>
+        <template v-if="chapter === 4">
+          <div class="hy-paths" role="group" aria-label="选择回答开头">
+            <button v-for="(name, i) in inputs" :key="i" :aria-pressed="state.path === i"
+              @click="session.changePath(i)">{{ name }}</button>
+          </div>
+          <output class="live-answer" aria-live="polite">
+            <span>{{ generation.complete ? '接好的句子' : generation.finished ? '接了三块' : generation.hasPeriod ? '等你收尾' : '已有回答' }}</span>
+            <strong>{{ generation.text }}
+              <mark v-if="!generation.finished">…</mark>
+            </strong>
+            <button class="undo-word" aria-label="退一个词元" v-if="state.generationIndex"
+              @click="dispatch('step-back')"><Icon name="reset" />撤回</button>
+          </output>
+        </template>
         <div id="detail-slot" class="model-slot"></div>
         <div v-if="chapter === 2" class="reading-stops" role="group" aria-label="选择读到哪一段">
-          <button
-            v-for="part in interaction.attentionSources.value"
-            :key="part.itemId"
-            :aria-pressed="part.selected"
-            :data-source-id="part.itemId"
-            :data-masked="part.masked"
-            @click="act(part.itemId)"
-          >
-            {{ part.text }}
+          <button v-for="part in attentionSources" :key="part.itemId"
+            :class="{ 'suggested-step': !inDetail && reading.target?.itemId === part.itemId }" :data-source-id="part.itemId" :data-masked="part.masked" :aria-pressed="part.selected"
+            @click="session.pick(part.itemId)">{{ part.text.replace(/，$/, '') }}</button>
+        </div>
+        <div v-if="chapter === 3" class="reading-stops network-stops" role="group" aria-label="选择前馈阶段">
+          <button v-for="(name,i) in stages" :key="i" :class="{ 'suggested-step': !inDetail && i === state.stageIndex + 1 }" :data-stage="i" :aria-pressed="state.stageIndex === i"
+            @click="session.pick(i)">{{ i + 1 }} · {{ name }}</button>
+        </div>
+        <div v-if="chapter === 4 && !generation.finished" class="reading-stops answer-options">
+          <button v-for="item in generation.next.candidates" :key="item.text"
+            :class="{ 'suggested-step': !inDetail && generation.hasPeriod && item.text === '。' }" @click="session.pick(item.text)">
+            {{ item.text === '。' ? '句号「。」' : item.text === '，' ? '逗号「，」' : item.name !== item.text ? item.name : '接「' + item.text + '」' }}
           </button>
         </div>
-        <div
-          v-if="chapter === 3"
-          class="reading-stops network-stops"
-          role="group"
-          aria-label="选择前馈网络中的一排"
-        >
-          <button
-            v-for="(name, i) in stageNames"
-            :key="name"
-            :data-stage="i"
-            :aria-pressed="state.stageIndex === i"
-            @click="act(i)"
-          >
-            {{ i + 1 }} · {{ name }}
+        <div v-else-if="chapter === 4" class="finish-actions">
+          <button v-if="!generation.complete" class="finish-sentence" @click="session.finishSentence()">
+            {{ generation.hasPeriod ? '换成句号「。」' : '看完整例句' }}
           </button>
-        </div>
-        <div
-          v-if="chapter === 4 && !done"
-          class="reading-stops answer-options"
-          role="group"
-          aria-label="选择接下来的词元"
-        >
-          <button v-for="(item, i) in generation.next.candidates" :key="i" @click="act(item.text)">
-            接「{{ item.text }}」
-          </button>
+          <button class="hy-restart" @click="session.changePath(state.path)">从这个开头重选</button>
         </div>
       </section>
-      <LessonPanel
-        :interaction="interaction"
-        :done="done"
-        :has-model="hasModel"
-        :focused="inDetail ? viewer.activeIndex : null"
-        @inspect="viewer.inspect($event)"
-        @pause="viewer.pause()"
-      />
+
+      <LessonPanel :in-detail="inDetail" :session="session" :chapter="chapter" :focused="inDetail ? viewer.activeIndex : null"
+        :can-inspect="!!viewer?.canInspect" @inspect="viewer.inspect($event)" @pause="viewer.pause()" />
       <div id="story-slot" :class="{ showing: inDetail }"></div>
-      <template v-if="!inDetail">
-        <section v-if="state.stepId === 'input'" class="task">
-          <div>
-            <b>找一找标点</b>
-            <p>点选问号或顿号，看看它们有没有自己的编号。</p>
-          </div>
-        </section>
-        <section v-else-if="state.stepId === 'embedding'" class="task" aria-live="polite">
-          <div v-if="!state.vectorExpanded">
-            <b>查找「{{ selected.text }}」</b>
-            <p>点蓝色标签，取出编号 {{ selected.tokenId }} 对应的一行。</p>
-          </div>
-          <div v-else>
-            <b>比较两组数</b>
-            <p>点原句里的「番茄」和「鸡蛋」，看哪些数变了。</p>
-          </div>
-        </section>
-        <section v-else-if="chapter === 2" class="task">
-          <div>
-            <b>试着往回读</b>
-            <p>从提问退回到食材，观察哪些连线消失了。</p>
-          </div>
-        </section>
-        <section v-else-if="chapter === 3" class="task" aria-live="polite">
-          <div>
-            <b>追踪「{{ selected.text }}」</b>
-            <p>{{ stageHints[state.stageIndex] }}</p>
-          </div>
-        </section>
-        <section v-else class="task">
-          <div>
-            <b>{{ done ? '换个接法' : '你来选下一个词元' }}</b>
-            <p>
-              {{ done ? '点击已生成的词元，退回那一步重新选。' : '点柱子自己选，或调节温度后按概率抽取。' }}
-            </p>
-          </div>
-        </section>
-      </template>
       <div class="pager">
-        <button class="prev-step" @click="navigate(steps[chapter - 1]?.id ?? 'intro')">
-          <Icon name="back" />{{ names[chapter - 1] ?? '模型总览' }}
+        <button class="prev-step" @click="navigate(steps[chapter-1]?.id ?? 'intro')">
+          <Icon name="back" />{{ names[chapter-1] ?? '模型总览' }}
         </button>
-        <div class="page-dots" aria-hidden="true">
-          <i v-for="(_, i) in steps" :key="i" :class="{ active: i === chapter }" />
-        </div>
-        <button
-          class="next-step"
-          :disabled="(chapter === 1 || chapter === 4) && !done"
-          @click="chapter === 4 ? navigate('intro', true) : navigate(steps[chapter + 1].id)"
-        >
-          {{ chapter === 4 ? '回看全程' : '下一步 · ' + names[chapter + 1] }}<Icon name="arrow" />
+        <div class="page-dots" aria-hidden="true"><i v-for="(_,i) in steps" :key="i" :class="{active:i===chapter}" /></div>
+        <button class="next-step" :class="{ 'next-ready': nudge }" :disabled="chapter === 1 && !state.vectorExpanded"
+          @click="navigate(steps[chapter+1]?.id ?? 'intro', chapter === 4 && generation.finished)">
+          {{ chapter === 4 ? (generation.finished ? '回看全程' : '回到总览') : (atProjection ? '进入' : '下一步 · ') + names[chapter+1] }}<Icon name="arrow" />
         </button>
       </div>
     </main>
@@ -387,10 +294,10 @@ onBeforeUnmount(() => {
       <ModelViewer
         ref="viewer"
         :depth="depth"
-        :allow-pick="chapter === 3 || chapter === 0 || chapter === 2 || (chapter === 1 && done)"
-        @pick="act"
+        :allow-pick="true"
+        @pick="session.pick"
         :motion="motion"
-        :interaction="interaction"
+        :interaction="session"
         @navigate="navigate"
       />
     </Teleport>
@@ -398,31 +305,22 @@ onBeforeUnmount(() => {
     <dialog ref="guide" class="guide" @click.self="guide.close()">
       <article>
         <button class="close" aria-label="关闭指南" @click="guide.close()"><Icon name="close" /></button>
-        <h2>怎样探索这个模型？</h2>
-        <p>沿着五层结构，看看晚饭问题怎样引出一碗番茄鸡蛋面。</p>
+        <h2>想从哪里开始？</h2>
         <ul>
           <li>
             <Icon name="stack" />
-            <div>
-              <b>拆开看</b>展开模型后任选一层，点“拆解特写”跟随镜头看三个部件。可暂停、重播，或按 Esc
-              回到整层。
-            </div>
+            <div><b>拆开看</b>展开模型，点一层，再点「拆解特写」。</div>
           </li>
           <li>
             <Icon name="rotate" />
-            <div>
-              <b>亲手操作</b
-              >拖动或用方向键旋转，双指缩放。点原句换词元，点图表看细节。最后可选词、调温度或回退重选。
-            </div>
+            <div><b>动动手</b>拖动模型转一转，点句子里的词，看看数字怎么变。</div>
           </li>
           <li>
             <Icon name="play" />
-            <div><b>跟着数据走</b>在总览选“自动导览”，跟着“鸡蛋”走过五步。点“自己试试”随时接手。</div>
+            <div><b>跟着看</b>点「自动导览」，跟着“鸡蛋”走过五步。</div>
           </li>
         </ul>
-        <p class="credit">
-          五层是教学示意，真实模型中注意力和前馈网络可以重复出现。分词、权重和候选均为示例，前馈用示例矩阵计算，自由探索时可选择不同接法，自动导览按预设顺序演示。
-        </p>
+        <p class="credit">五步数字都来自腾讯混元的同一次离线实验。点讲解区的「混元实测」可查看数据来源。</p>
         <p class="credit">第八组 · AI 创想记「解密·代码重生」</p>
       </article>
     </dialog>

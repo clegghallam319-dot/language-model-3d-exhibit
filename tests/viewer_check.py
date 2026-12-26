@@ -20,7 +20,7 @@ def ready(page, step):
     expect(page.locator(".viewer")).to_have_attribute("data-model-state", "ready", timeout=15000)
     expect(page.locator(".viewport canvas")).to_be_visible()
     if step != "intro":
-        expect(page.locator(".explanation")).to_have_attribute("data-topic", step)
+        expect(page.locator(".hy")).to_have_attribute("data-experiment", step)
     after_draw(page)
 
 
@@ -107,42 +107,41 @@ def check_picking(page):
     height = page.locator(".viewport canvas").bounding_box()["height"]
     pick(page, 0, projection(page)[0][1] / height)
     ready(page, "input")
-    expect(page.locator(".identity strong")).to_have_text("番茄")
-    pick(page, .155, .39)
-    expect(page.locator(".identity strong")).to_have_text("鸡蛋")
-    expect(page.locator(".identity b").first).to_have_text("109")
+    expect(page.locator(".hy-id b")).to_have_text("37508")
+    pick(page, .26, .35)
+    expect(page.locator(".hy-id b")).to_have_text("15450")
     expect(page.locator(".sentence .lit")).to_have_text("鸡蛋")
 
     page.locator('nav [data-step="embedding"]').click()
     ready(page, "embedding")
-    expect(page.locator('.lookup-example')).to_contain_text("编号 109")
+    expect(page.locator('.hy-open')).to_contain_text("15450")
     page.locator('.open-vector').click()
     after_draw(page)
-    pick(page, -.455, .49)
-    expect(page.locator('.lookup-example')).to_contain_text("编号 114")
+    pick(page, -.33, .40)
+    expect(page.locator('.hy-panel p b').first).to_have_text("17052")
     expect(page.locator(".sentence .lit")).to_have_text("家里")
 
     page.locator('nav [data-step="attention"]').click()
     ready(page, "attention")
-    expect(page.locator('.heat-row.current button.weight')).to_have_count(4)
+    expect(page.locator('.hy-bars button:enabled')).to_have_count(1)
     pick(page, -.15, .64)
     expect(page.locator('[data-source-id="segment-1"]')).to_have_attribute("aria-pressed", "true")
-    expect(page.locator('.heat-row.current .weight')).to_have_text(["40%", "60%", "–", "–"])
-    expect(page.locator('.heat-row.current button.weight')).to_have_count(2)
+    expect(page.locator('.hy-bars b')).to_have_text(["3.75%", "25.96%", "未读", "未读", "70.29%"])
+    expect(page.locator('.hy-bars button:enabled')).to_have_count(2)
     expect(page.locator('[data-masked="true"]')).to_have_count(2)
 
     page.locator('nav [data-step="ffn"]').click()
     ready(page, "ffn")
-    pick(page, .115, .69)
+    pick(page, .115, .60)
     expect(page.locator('[data-stage="2"]')).to_have_attribute("aria-pressed", "true")
-    expect(page.locator(".network-grid .chosen button:not(.select-stage)")).to_have_count(6)
-    expect(page.locator(".network-grid .chosen .minus")).to_have_count(0)
+    expect(page.locator(".hy-row")).to_have_count(6)
+    expect(page.locator(".hy-scale")).to_contain_text('门控')
 
     page.locator('nav [data-step="output"]').click()
     ready(page, "output")
     pick(page, -.32, .46)
-    expect(page.locator(".live-answer strong")).to_have_text("可以")
-    expect(page.locator(".prediction-line b").first).to_have_text("做")
+    expect(page.locator(".live-answer strong")).to_contain_text("可以做一碗番茄鸡蛋")
+    expect(page.locator(".hy-bars button span").first).to_have_text("面")
     print("PASS 3D ray picking in overview and all five teaching scenes.")
 
 
@@ -153,7 +152,7 @@ def check_labels(page):
         expect(page.locator("[data-layer]")).to_have_count(5)
         page.locator(f'[data-layer="{step}"]').click()
         ready(page, step)
-    expect(page.locator(".live-answer mark")).to_have_count(0)
+    expect(page.locator(".hy-bars")).to_contain_text("85.98%")
     print("PASS all five layer labels and return to overview.")
 
 
@@ -167,10 +166,10 @@ def check_fallback(page):
     page.locator('[data-layer="input"]').click()
     expect(viewer).to_have_attribute("data-model-state", "flat")
     page.locator('[data-item-id="token-04"]').click()
-    expect(page.locator(".identity strong")).to_have_text("鸡蛋")
+    expect(page.locator(".hy-id")).to_contain_text("15450")
     page.locator('nav [data-step="attention"]').click()
     page.locator('[data-source-id="segment-1"]').click()
-    expect(page.locator('.heat-row.current button.weight')).to_have_count(2)
+    expect(page.locator('.hy-bars b')).to_have_text(['3.75%','25.96%','未读','未读','70.29%'])
     print("PASS WebGL unavailable: labels, flat cards and attention still work.")
 
 

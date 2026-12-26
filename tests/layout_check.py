@@ -32,7 +32,7 @@ CHECK = """() => {
     const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
     if (hit && !element.contains(hit)) errors.push('covered ' + name)
   }
-  const story = bounds('.story'), panel = bounds('.explanation')
+  const story = bounds('.story'), panel = bounds('.hy-panel')
   if (panel) {
     const focused = document.querySelector('.focus-toggle[aria-pressed=true]')
     if (focused && (!story || !story.height || document.querySelectorAll('.beats button').length !== 4))
@@ -43,7 +43,7 @@ CHECK = """() => {
     if (!focused && !bounds('.task')) errors.push('no task hint')
     if (panel.top < (bounds('.sentence')?.bottom ?? 0) - 1 ||
         panel.bottom > bounds('.pager').top + 1) errors.push('panel overlaps navigation')
-    for (const element of document.querySelectorAll('.chart, .token-grid, .network-grid, .predictions, .heat-grid, .explanation, .beats, .chapter, .intro-copy h2, .reading-stops')) {
+    for (const element of document.querySelectorAll('.hy-bars, .hy-keygrid, .hy-row, .hy-panel, .beats, .chapter, .hy-panel h2, .reading-stops')) {
       if (element.scrollWidth > element.clientWidth + 1 || element.scrollHeight > element.clientHeight+2)
         errors.push('crowded '+element.className+' '+element.clientWidth+'x'+element.clientHeight+' / '+element.scrollWidth+'x'+element.scrollHeight)
     }
@@ -72,10 +72,10 @@ def run(browser, url):
         page.set_viewport_size({"width": width, "height": height})
         for chapter in ("intro", *STEPS, "end", "tour"):
             if chapter == "end":
-                # Six common tokens plus three ending tokens stress the third row of the history.
-                for i in (0,0,0,0,0,0,0,1,0,0):
+                # Complete a three-token branch, including a non-leading candidate.
+                for i in (0,1,0):
                     click(f'.answer-options button:nth-child({i+1})')
-                assert page.locator('.history button').count() == 10
+                assert page.locator('.hy-restart').count() == 1
             elif chapter == "tour":
                 page.evaluate("document.querySelector('nav .home').click()")
                 page.evaluate("document.querySelector('.tour-entry').click()")
@@ -83,8 +83,8 @@ def run(browser, url):
                 page.evaluate("id => document.querySelector('nav [data-step='+id+']').click()", chapter)
             check(chapter)
             if chapter == 'embedding':
-                click('.lookup-button')
-                click('.pin')
+                click('.hy-open')
+                click('.hy-pin')
                 click('.sentence button:nth-child(5)')
                 check('compare')
             if chapter in STEPS:

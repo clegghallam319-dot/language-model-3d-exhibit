@@ -1,6 +1,4 @@
 import * as T from 'three'
-import { percent } from '../state/probability.js'
-import { formatValue } from '../state/lesson.js'
 import { mealFor } from '../state/continuations.js'
 
 const vec = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
@@ -42,7 +40,7 @@ function highlighting(scene) {
     opacity: 0.2,
     depthWrite: false,
   })
-  // ReLU acts on one pair at a time. The bridge follows both moving banks.
+  // Each gate acts on one pair at a time. The bridge follows both moving banks.
   const pair = new T.Group()
   const startRing = new T.Mesh(new T.TorusGeometry(0.225, 0.012, 10, 64).rotateX(Math.PI / 2), lit)
   const wire = new T.Mesh(new T.CylinderGeometry(0.014, 0.014, 1, 12), lit)
@@ -164,7 +162,7 @@ export function createDirector(scene, root, session) {
         const at = world(foot, 0, 0.042, 0)
         return close(
           'position',
-          '位置 ' + item.position + ' · 第 ' + (item.position + 1) + ' 个',
+          '排在第 ' + (item.position + 1) + ' 个',
           at,
           'socket',
           world(foot, -0.346, 0.048, 0.12),
@@ -201,7 +199,7 @@ export function createDirector(scene, root, session) {
         if (i === 1)
           return close(
             'vector',
-            '取出 ' + session.vector.value.length + ' 个数',
+            session.measured ? '看前 4 个数' : '取出 ' + session.vector.value.length + ' 个数',
             at,
             'strip',
             world(col, -0.19, 0, 0.52),
@@ -219,7 +217,7 @@ export function createDirector(scene, root, session) {
         const tip = world(col, 0, bar.position.y * 2, bar.position.z)
         return close(
           'component',
-          '第 ' + (k + 1) + ' 维 · ' + formatValue(values[k]),
+          '第 ' + (k + 1) + ' 维 · ' + session.formatVector(values[k]),
           tip,
           'cap',
           world(col, 0, bar.position.y * 2, bar.position.z + (k > 1 ? 0.248 : -0.248)),
@@ -260,10 +258,9 @@ export function createDirector(scene, root, session) {
           const at = world(port, 0, 0.3, 0)
           return close(
             'weight',
-            (index != null ? '来源权重' : inspectWeight ? '当前权重' : '最大权重') +
+            (index != null ? '来源权重' : inspectWeight ? '当前权重' : '句中最高') +
               ' · ' +
-              chosen.weight +
-              '%',
+              chosen.label,
             at,
             'ring',
             world(port, at.x > 0 ? 0.48 : -0.48, 0.3, 0),
@@ -298,7 +295,7 @@ export function createDirector(scene, root, session) {
         if (i < 0)
           return close(
             'ffn-input',
-            '输入 · 4 维',
+            '输入 · 前 4 维',
             at,
             'short',
             world(bank, -0.27, 0.09, -0.49),
@@ -313,9 +310,9 @@ export function createDirector(scene, root, session) {
           const unit = node('unit_2_' + j)
           const from = world(node('unit_1_' + j))
           const to = world(unit)
-          const caption = formatValue(groups[1][j]) + ' → ' + formatValue(groups[2][j])
+          const caption = session.formatVector(groups[1][j]) + ' → ' + session.formatVector(groups[2][j])
           const comparison = close(
-            'relu',
+            'gate',
             caption,
             to,
             'ring',
@@ -335,7 +332,7 @@ export function createDirector(scene, root, session) {
         const short = stage === 3
         return close(
           short ? 'projection' : 'expanded',
-          short ? '投影 · 4 维' : '展开 · 6 维',
+          short ? '投影 · 前 4 维' : '展开 · 前 6 维',
           at,
           short ? 'short' : 'bank',
           world(bank, 0.27, 0.09, -0.49),
@@ -397,7 +394,7 @@ export function createDirector(scene, root, session) {
         if (i === 1)
           return close(
             'probability',
-            '示例概率 · ' + percent(frame.candidates[chosen]),
+            '实测概率 · ' + frame.candidates[chosen].label,
             tip,
             'plinth',
             tip.clone().add(vec(chosen === 0 ? -0.709 : 0.709, 0, 0.3)),
@@ -409,7 +406,7 @@ export function createDirector(scene, root, session) {
           )
         return close(
           'next',
-          '接上「' + frame.selected + '」',
+          (session.generation.value.finished ? '已接上「' : '最可能是「') + (frame.chosen?.name ?? frame.selected) + '」',
           lid,
           'plinth',
           lid.clone().add(vec(0.692, 0, 0.41)),
@@ -452,7 +449,7 @@ export function interpolate(start, end, t) {
 
 export function projectCue(s, camera, width, height) {
   const p = s.pin.clone().project(camera)
-  if (Math.abs(p.x) > 0.955 || Math.abs(p.y) > 0.94 || height < 112) return null
+  if (Math.abs(p.x) > 0.955 || Math.abs(p.y) > 0.94 || height < 88) return null
   // Route the leader from the part's exposed edge, keeping clear of its
   // number and any labels immediately above the assembly.
   const right = p.x > s.at.clone().project(camera).x

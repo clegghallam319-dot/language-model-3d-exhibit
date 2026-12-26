@@ -69,8 +69,8 @@ function keySwitch(parent, detail) {
   })
 }
 
-function socketRow(parent, position, detail) {
-  parent.position.set((position - 6) * 0.406, 0.546, 0)
+function socketRow(parent, position, detail, count) {
+  parent.position.set((position - (count - 1) / 2) * 0.406, 0.546, 0)
   const cells = positions(4, (j) => [0, 0, (j - 1.5) * 0.654])
   mount(parent, new RoundedBoxGeometry(0.316, 0.026, 0.49, 2, 0.012), metal(0x123d74, 0.3), cells)
   mount(
@@ -200,7 +200,7 @@ export function buildInternals(id, session, node, dynamic, detail) {
       break
     case 'embedding':
       if (session.state.vectorExpanded)
-        socketRow(attach('embedding_symbols'), session.selected.value.position, detail)
+        socketRow(attach('embedding_symbols'), session.selected.value.position, detail, session.lesson.tokens.length)
       break
     case 'attention':
       collector(attach('query'), detail)

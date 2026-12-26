@@ -11,7 +11,7 @@ PARTS = {
     "input": ("token", "token-id", "position"),
     "embedding": ("row", "vector", "component"),
     "attention": ("context", "weight", "query"),
-    "ffn": ("expanded", "relu", "projection"),
+    "ffn": ("expanded", "gate", "projection"),
     "output": ("candidates", "probability", "next"),
 }
 
@@ -107,19 +107,15 @@ def run(browser):
         }""", original)
 
     def inspect(i, part, expected):
-        probe = {"component": ".vector-plot button",
-                 "relu": ".network-grid > div:nth-child(2) button:not(.select-stage)",
-                 "probability": ".prediction-line"}[part]
+        probe = ".hy-bars button.hy-row"
         hit = page.locator(probe).nth(i)
         rect = hit.bounding_box()
         page.mouse.click(rect['x'] + rect['width']/2, rect['y'] + rect['height']/2)
         advance(60)
         advance(460)
         advance(480)
-        if part == 'relu':
-            assert 'inspected' in hit.get_attribute('class')
-        else:
-            assert hit.get_attribute('aria-pressed') == "true"
+        assert 'inspecting' in hit.get_attribute('class')
+        assert hit.get_attribute('aria-pressed') == "true"
         info = focus(part)
         assert expected in info["label"], info
         assert not errors, errors
@@ -167,33 +163,34 @@ def run(browser):
         check(step, "idle")
 
         if step == "embedding":
-            inspect(1,"component","-0.50")
-            inspect(2,"component","0.80")
+            inspect(1,"component","0.00699")
+            inspect(2,"component","-0.01215")
         if step == "ffn":
             click('[data-stage="2"]')
             for _ in range(9):
                 advance(130)
-            negative = inspect(1,"relu","-1.02 → 0.00")
-            positive = inspect(2,"relu","0.84 → 0.84")
+            negative = inspect(1,"gate","-0.05897 → -0.00003")
+            positive = inspect(4,"gate","0.48107 → 0.03471")
             assert abs(negative["y"]-positive["y"]) > 3
         if step == "output":
             for _ in range(2):
                 advance(400)
-            inspect(2,"probability","12%")
-            inspect(1,"probability","24%")
-            assert not page.locator(".live-answer mark").count()
+            inspect(2,"probability","2.72%")
+            inspect(1,"probability","2.77%")
+            assert not page.locator(".undo-word").count()
             click('.answer-options button:first-child')
             advance(900)
-            assert page.locator('.live-answer strong').inner_text() == "可以"
+            assert "可以做一碗番茄鸡蛋" in page.locator('.live-answer strong').inner_text()
             focus("probability")
 
         if step == "attention":
-            click('.heat-row.current button.weight:nth-child(2)')
+            click('.hy-bars button:nth-child(1)')
             advance(960)
-            assert '15%' in focus("weight")["label"]
-            click('.heat-row:nth-child(4) button.weight:nth-child(3)')
+            assert '1.87%' in focus("weight")["label"]
+            click('[data-source-id="segment-2"]')
+            click('.hy-bars button:nth-child(2)')
             advance(960)
-            assert '50%' in focus("weight")["label"]
+            assert '19.10%' in focus("weight")["label"]
             click('[data-source-id="segment-3"]')
             click(".story-play")
             advance(500)
@@ -240,10 +237,10 @@ def run(browser):
     click('[data-source-id="segment-0"]')
     click('[data-source-id="segment-1"]')
     advance(960)
-    assert "60%" in focus("weight")["label"]
+    assert "25.96%" in focus("weight")["label"]
     click('[data-source-id="segment-2"]')
     advance(950)
-    assert "30%" in focus("weight")["label"]
+    assert "4.80%" in focus("weight")["label"]
     close_width = model_width()
     click("nav [data-step=embedding]")
     advance(930)
@@ -252,12 +249,12 @@ def run(browser):
     advance(1250)
     check("embedding", "idle")
     assert stack_width * 1.08 < min(close_width, model_width()), (stack_width, close_width, model_width())
-    click(".lookup-button")
+    click(".hy-open")
     check("embedding", "idle")
     click(".focus-toggle")
     advance(2000)
     check("embedding", "explain")
-    assert page.locator(".vector-plot").count() == 1
+    assert page.locator(".hy-bars").count() == 1
     click("nav .home")
     advance(220)
     click(".help")
