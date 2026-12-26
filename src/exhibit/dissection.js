@@ -1,5 +1,3 @@
-import { percent } from '../state/probability.js'
-import { formatValue } from '../state/lesson.js'
 // Slider stops and narration use the same coordinate, including when scrubbing backwards.
 export const stops = [28, 63, 100]
 export const beat = 3100
@@ -41,16 +39,10 @@ export function narration(session, inspectWeight = false, index = null) {
     case 'input':
       return [
         ['分词', '分词器把提问拆成 ' + session.lesson.tokens.length + ' 块，连问号也单独占一块。'],
-        ['查编号', '查词表得到「' + item.text + '」的编号 ' + item.tokenId + '。相同词元共用一个编号。'],
+        ['查编号', '词表像一本花名册，「' + item.text + '」的学号是 ' + item.tokenId + '。'],
         [
-          '标位置',
-          '下层记录顺序。从 0 数起，「' +
-            item.text +
-            '」在位置 ' +
-            item.position +
-            '，排第 ' +
-            (item.position + 1) +
-            '。',
+          '排排队',
+          '「' + item.text + '」排第 ' + (item.position + 1) + ' 个。换个位置，学号还是 ' + item.tokenId + '。',
         ],
       ]
     case 'embedding': {
@@ -58,12 +50,12 @@ export function narration(session, inspectWeight = false, index = null) {
       if (!session.state.vectorExpanded)
         return [
           ['定位', '编号 ' + item.tokenId + ' 对应「' + item.text + '」。'],
-          ['取向量', '数值暂时收起。点“看彩条”或重播拆解，就能重新看到这组数。'],
+          ['取向量', '数值暂时收起。点“查找编号”或重播拆解，就能重新看到这组数。'],
           ['读数值', '展开后，蓝柱表示正数，橙柱表示负数。'],
         ]
       return [
         ['定位', '拿「' + item.text + '」的编号 ' + item.tokenId + ' 去查嵌入表，找到对应的一行。'],
-        ['取向量', '升起的一列展示这一行的 ' + numbers.length + ' 个数。蓝柱为正，橙柱为负。'],
+        ['取向量', '数字卡上有 1024 个数，这里放大看前 4 个。蓝柱是正数，橙柱是负数。'],
         [
           '读数值',
           index == null
@@ -71,92 +63,45 @@ export function narration(session, inspectWeight = false, index = null) {
             : '第 ' +
               (index + 1) +
               ' 个数是 ' +
-              formatValue(numbers[index]) +
+              session.formatVector(numbers[index]) +
               '，' +
               (numbers[index] < 0
                 ? '从零面向下延伸。'
                 : numbers[index] > 0
                   ? '从零面向上延伸。'
                   : '落在零面上。') +
-              '点其他彩条试试。',
+              '点另一根彩条，看看数字怎么变。',
         ],
       ]
     }
     case 'attention': {
       const sources = session.attentionSources.value
-      const count = sources.filter((s) => s.masked).length
-      const strongest = sources.reduce((a, b) => (a.weight >= b.weight ? a : b))
+      const count = sources.filter(s => s.masked).length
+      const strongest = sources.reduce((a, b) => a.weight >= b.weight ? a : b)
+      const part = sources[index] ?? (inspectWeight ? sources.find(s => s.selected) : strongest)
       return [
-        [
-          '看范围',
-          count
-            ? '只看当前位置和前文。后面 ' + count + ' 段被遮住，权重为零。'
-            : '已读到最后一段，四段都能参考。点前面的片段试试遮罩。',
-        ],
-        [
-          '分权重',
-          index != null
-            ? '读到「' +
-              item.text +
-              '」，给「' +
-              sources[index].text +
-              '」分配了 ' +
-              sources[index].weight +
-              '% 的注意力。'
-            : inspectWeight
-              ? '读到「' +
-                item.text +
-                '」时，它自身占 ' +
-                sources.find((s) => s.selected).weight +
-                '%。仅当前位置和前文参与计算。'
-              : '亮弧越长、连线越粗，权重越大。「' + strongest.text + '」占 ' + strongest.weight + '%。',
-        ],
-        ['汇集', '把可见片段的值向量分别乘以权重，再相加，得到当前位置的结果。'],
+        ['看范围', count ? '只读到「' + item.text + '」，后面 ' + count + ' 段还不能看。' : '这四段都已经读到了。点前面的词，试试遮住后文。'],
+        ['分权重', '读到「' + item.text + '」时，分给「' + part.name + '」这一段的注意力是 ' + part.label + '。'],
+        ['汇集', '各段的线索按份额合在一起。对话标记也占一份，右边列出了它的份额。'],
       ]
     }
     case 'ffn': {
-      const [, expanded] = session.transforms.value
-      const negative = expanded.filter((n) => n < 0).length
+      const [, up, gated] = session.transforms.value
       return [
-        ['展开', '只处理「' + item.text + '」所在的位置。第一组线把 4 个输入变成 6 个数。'],
-        [
-          '激活',
-          index != null
-            ? '第 ' +
-              (index + 1) +
-              ' 个数是 ' +
-              formatValue(expanded[index]) +
-              '。' +
-              (expanded[index] < 0 ? 'ReLU 把负数变成 0。' : 'ReLU 保留非负数，数值不变。') +
-              '点表格比较其他数。'
-            : negative
-              ? '沿平行线逐项比较，ReLU 把 ' + negative + ' 个负数变为零，保留正数。'
-              : 'ReLU 把负数变为零。这一组没有负数，所以数值保持不变。',
-        ],
-        ['投影', '最后一组线重新组合这 6 个数，输出 4 个数，维度和输入相同。'],
+        ['展开', '处理「' + item.text + '」这张数字卡，把 1024 个数搭配成 3584 个。画面里选取了前 6 个。'],
+        ['门控', index == null ? '每个数都乘上自己的门控值，可以变大、变小，也可能变号。' :
+          '看第 ' + (index + 1) + ' 个数，门控把 ' + session.formatVector(up[index]) + ' 变成了 ' + session.formatVector(gated[index]) + '。'],
+        ['投影', '把 3584 个数重新组合，得到 1024 个数。这里只放大看前 4 个。'],
       ]
     }
     case 'output': {
-      const frame = session.generation.value.next
-      if (!frame)
-        return [
-          ['结束', '生成了 ' + session.generation.value.generated.length + ' 个词元，最后一个是结束标点。'],
-          ['回看', '每一步都把已生成的文字接回上下文，再预测下一块。'],
-          ['看整句', '菜品是回答的视觉示意。点生成路径中的词元，回到那一步重新选。'],
-        ]
+      const { next, finished } = session.generation.value
+      const candidate = next.candidates[index ?? 0]
       return [
-        ['列候选', '根据提问和已生成的文字，预测接下来可能出现的词元。'],
-        [
-          '比概率',
-          index == null
-            ? '长刻度间隔 10 个百分点。柱越高，示例概率越大。'
-            : '「' +
-              frame.candidates[index].text +
-              '」的示例概率为 ' +
-              percent(frame.candidates[index]) +
-              '。长刻度间隔 10 个百分点。',
-        ],
-        ['接回去', '本轮「' + frame.selected + '」概率最高。任选一个词元接回原句，再预测下一块。'],
+        ['列候选', '根据提问和已有的回答，混元给整个词表算出概率。这里展示排在前三的词元。'],
+        ['比概率', '这一轮接上「' + candidate.text + '」的概率是 ' + candidate.label + '。其他词元的概率也算在总数里。'],
+        ['接回去', finished ? '最后选了「' + next.selected + '」。点撤回，换个词再试试。' :
+          '排第一的是「' + next.selected + '」。你也能选另外两块，看看下一轮有什么变化。'],
       ]
     }
     default:

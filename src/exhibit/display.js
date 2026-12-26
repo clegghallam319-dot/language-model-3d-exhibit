@@ -10,15 +10,6 @@ import { steps } from '../state/interaction.js'
 
 const vec = (x, y, z) => new T.Vector3(x, y, z)
 const format = (n) => n.toFixed(2)
-const defaultAttention = (lesson) => {
-  const id = lesson.attention.defaultItemId
-  return lesson.attention.segments.map((segment, i) => ({
-    ...segment,
-    selected: segment.itemId === id,
-    masked: i > lesson.attention.segments.findIndex((s) => s.itemId === id),
-    weight: lesson.attention.examples[id].find((s) => s.sourceId === segment.itemId).weight,
-  }))
-}
 const action = (object, type, value) => {
   object.userData.action = { type, value }
 }
@@ -49,15 +40,21 @@ function label(parent, text, x, y, z, w, h, options = {}) {
         ctx.stroke()
       }
     }
-    const line = (s, sz, cy) => {
-      ctx.font = '700 ' + sz + 'px "Microsoft YaHei UI", "PingFang SC", sans-serif'
+    const line = (s, sz, cy, fitDigits = false) => {
+      const font = size => '700 ' + size + 'px "Microsoft YaHei UI", "PingFang SC", sans-serif'
+      ctx.font = font(sz)
+      // Keep the entire vocabulary ID on the key. Only shrink digits that need it.
+      if (fitDigits) {
+        const ratio = W * 0.91 / ctx.measureText(s).width
+        if (ratio < 1) ctx.font = font(Math.floor(sz * ratio))
+      }
       ctx.textBaseline = 'middle'
       ctx.textAlign = 'center'
-      ctx.fillText(s, W / 2, cy, W * 0.89)
+      ctx.fillText(s, W / 2, cy, W * (fitDigits ? 0.92 : 0.89))
     }
     ctx.fillStyle = ink
     line(text, subline ? 72 : 102, subline ? 70 : 100)
-    if (subline) line(subline, 49, 145)
+    if (subline) line(subline, 49, 145, options.keyId)
   }
   const map = texture(W, H, paint)
   const params = { map, transparent: true, depthWrite: false }
@@ -82,6 +79,8 @@ function label(parent, text, x, y, z, w, h, options = {}) {
 
 export function assemble(root, session, interactiveLabels = false) {
   const lesson = session.lesson
+  const measured = session.measured === true
+  const columns = Math.ceil(lesson.tokens.length / 2)
   const node = (name) => root.getObjectByName(name)
   const layers = steps.map(({ id }) => {
     const base = node(id),
@@ -92,14 +91,25 @@ export function assemble(root, session, interactiveLabels = false) {
   const glass = node('zero_plane_lens')
   glass.material = glass.material.clone()
   glass.material.opacity = 0.2
+  // The GLB has 13 keys. Adapt its instances to the actual tokenizer without
+  // modifying any of the model author's meshes or the original lesson.
+  if (measured) {
+    node('token-12').visible = false
+    node('row_12').visible = false
+  }
   const cards = lesson.tokens.map((token, i) => {
     const object = node(token.itemId)
+    if (measured) {
+      object.position.x = ((i % columns) - (columns - 1) / 2) * 0.785
+      object.position.z = i < columns ? -0.62 : 0.67
+    }
     action(object, 'select-item', token.itemId)
     const column = node('row_' + token.position)
     const values = lesson.embedding.rows[token.tokenId]
     // Geometry is reusable if an example number changes without a new export.
     column.children.forEach((entry, j) => {
-      const value = values[j]
+      // Scale geometry only. Raw embeddings and all displayed values stay unchanged.
+      const value = values[j] * (measured ? 14 : 1)
       entry.geometry.computeBoundingBox()
       const original = entry.geometry.boundingBox.getSize(vec()).y
       entry.position.y = value * 0.285
@@ -172,9 +182,10 @@ export function assemble(root, session, interactiveLabels = false) {
       color(face, on ? 0x0841d5 : 0xf6fbff)
       object.position.y = 0.073
       if (focus) {
-        const x = (token.position - (token.position < 7 ? 3 : 9.5)) * 0.785
+        const x = (token.position % columns - (token.position < columns
+          ? (columns - 1) / 2 : (cards.length - columns - 1) / 2)) * 0.785
         const side = Math.sign(token.position - session.selected.value.position)
-        const drift = (token.position % 7) * 0.022
+        const drift = (token.position % columns) * 0.022
         detail.push((split) => {
           object.position.y = 0.073 + (on ? 0.32 : 0.21) * ease(split, drift, 0.3 + drift)
         })
@@ -195,14 +206,14 @@ export function assemble(root, session, interactiveLabels = false) {
           }
           base.add(pins)
         }
-        const position = label(base, '位置 ' + token.position, 0, 0.041, 0.25, 0.628, 0.4, {
+        const position = label(base, '第 ' + (token.position + 1) + ' 个', 0, 0.041, 0.25, 0.628, 0.4, {
           flat: true,
           background: null,
           ink: '#ffffff',
         })
         detail.push((split) => {
           const open = ease(split, 0.63, 0.97)
-          const rear = token.position < 7
+          const rear = token.position < columns
           const isolate = ease(split, 0.28, 0.61)
           object.position.x = x + side * 0.28 * isolate
           object.position.z = rear ? -0.62 - open * 0.49 : 0.67 + open * 0.63
@@ -219,8 +230,11 @@ export function assemble(root, session, interactiveLabels = false) {
         background: null,
         ink: on ? '#ffffff' : '#153d78',
         small: focus ? String(token.tokenId) : '',
+        keyId: measured,
       })
-      if (focus) {
+      // Unlike the narrated teaching animation, the measured keyboard has no
+      // word-only phase. All twelve IDs are readable from the first frame.
+      if (focus && !measured) {
         const literal = label(group, token.text, 0, 0.239, 0, 0.675, 0.88, {
           flat: true,
           background: null,
@@ -240,7 +254,7 @@ export function assemble(root, session, interactiveLabels = false) {
     const expanded = session.state.vectorExpanded
     for (const { column, token } of cards) {
       const on = current.itemId === token.itemId
-      column.position.x = (token.position - 6) * 0.406
+      column.position.x = (token.position - (cards.length - 1) / 2) * 0.406
       column.rotation.y = 0
       column.scale.set(1, 1, 1)
       column.position.y = on && expanded ? 1.11 : 0.52
@@ -254,7 +268,9 @@ export function assemble(root, session, interactiveLabels = false) {
         // The manual view uses a keyboard-accessible button above the selected column.
         if (interactiveLabels && !expanded) continue
         const overlay = dynamic(layers[1].info)
-        const title = expanded ? session.vector.value.map(format).join('    ') : '展开查看数值'
+        const title = expanded
+          ? measured ? '前 4 维 / 共 1024 维' : session.vector.value.map(format).join('    ')
+          : '展开查看数值'
         const caption = label(
           overlay,
           token.text + '  ·  ' + token.tokenId,
@@ -319,7 +335,7 @@ export function assemble(root, session, interactiveLabels = false) {
   }
   function showAttention(focus) {
     const overlay = dynamic(layers[2].info)
-    const sources = focus ? session.attentionSources.value : defaultAttention(lesson)
+    const sources = session.attentionSources.value
     const center = node('query')
     center.position.y = focus ? 1.3 : 0.49
     center.position.z = focus ? -0.59 : -0.17
@@ -347,7 +363,7 @@ export function assemble(root, session, interactiveLabels = false) {
         part.material.emissiveIntensity = s.masked || part.name.startsWith('source_') ? 0 : 0.14
       }
       if (focus) {
-        const text = s.masked ? '还没读到' : s.weight + '%'
+        const text = s.masked ? '还没读到' : s.label
         const caption = label(overlay, text, start.x, 0.29, 1.75, 1.24, 0.61, {
           small: s.text,
           ink: s.masked ? '#495a74' : s.selected ? '#fff' : '#093f93',
@@ -416,7 +432,7 @@ export function assemble(root, session, interactiveLabels = false) {
       const overlay = dynamic(group)
       const badge = label(
         overlay,
-        ['输入', '展开', '激活', '投影'][i] + '  ' + values.length,
+        measured ? ['输入', '展开', '门控', '投影'][i] : ['输入', '展开', '激活', '投影'][i] + '  ' + values.length,
         0,
         0.14,
         1.84,
@@ -440,7 +456,7 @@ export function assemble(root, session, interactiveLabels = false) {
       }
     })
     // Keep the original links attached while a bank is lifted by recreating
-    // them between the live socket positions. ReLU is element-wise.
+    // them between the live socket positions. Gating is element-wise.
     node('connections').visible = false
     const links = dynamic(layers[3].info)
     const banks = Array.from({ length: 4 }, (_, i) => node('stage_' + i))
@@ -548,7 +564,7 @@ export function assemble(root, session, interactiveLabels = false) {
       const overlay = dynamic(pad)
       const title = annotate(
         label(overlay, candidate.text, 0, h + 0.48, 0, 1.25, 0.71, {
-          small: percent(candidate),
+          small: candidate.label ?? percent(candidate),
           live: true,
           background: chosen ? '#1454ed' : '#fff',
           ink: chosen ? '#fff' : '#153767',
@@ -557,7 +573,7 @@ export function assemble(root, session, interactiveLabels = false) {
       // Keep the same meshes, label texture, gauge and ray targets while dragging.
       readouts.push((next) => {
         h = Math.max(0.008, next.weight * 0.025)
-        title.userData.setSubline(percent(next))
+        title.userData.setSubline(next.label ?? percent(next))
       })
       detail.push((split, t, reveal) => {
         const rise = ease(split, 0.01 + i * 0.043, 0.19 + i * 0.043) * reveal
@@ -571,7 +587,8 @@ export function assemble(root, session, interactiveLabels = false) {
         pad.position.z = 0.75 + (chosen ? 0.36 * ease(split, 0.63, 0.94) : 0)
       })
       pad.userData.inspectIndex = chosen ? null : i
-      if (interactiveLabels) action(pad, 'choose', candidate.text)
+      if (measured && session.generation.value.finished) delete pad.userData.action
+      else if (interactiveLabels) action(pad, 'choose', candidate.text)
       else if (chosen) action(pad, 'step-forward')
       else delete pad.userData.action
     }

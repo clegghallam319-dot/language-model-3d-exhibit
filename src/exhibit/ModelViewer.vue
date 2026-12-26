@@ -131,7 +131,8 @@ function resize() {
   render()
 }
 function viewHeight(center) {
-  const span = overview.value ? 7.38 : 7.94
+  const keyboard = props.interaction.measured && state.stepId === 'input'
+  const span = overview.value ? 7.38 : keyboard ? 6.8 : state.stepId === 'output' ? 7.48 : 7.94
   const fit = overview.value
     ? 6.44 * (1 - splitShown) + 10.66 * splitShown
     : 4.28 + 1.4 * smooth(splitShown, 0, 0.42) + Math.max(0, splitShown - 0.5) * 0.65
@@ -140,7 +141,7 @@ function viewHeight(center) {
     b = flight?.endPitch ?? pitch
   const halfDepth = 2.77 * Math.abs(Math.sin(a)) + 1.51 * Math.abs(Math.cos(a)) + 0.33
   const lower = (center + 0.38 + 0.6 * splitShown) * Math.cos(b) + halfDepth * Math.sin(b)
-  return Math.max(fit, (span * height) / width, overview.value ? 0 : lower * 2.14) / zoomShown
+  return Math.max(keyboard ? 4.65 : fit, (span * height) / width, overview.value ? 0 : lower * 2.14) / zoomShown
 }
 // Capture the actual on-screen projection before Vue moves the viewer to its other slot.
 function prepare(id) {
@@ -634,7 +635,7 @@ function pick(e) {
         canInspect.value &&
         obj.userData.inspectIndex != null &&
         (props.depth == null ||
-          state.stepId === 'embedding' ||
+          (detailMode.value && state.stepId === 'embedding') ||
           (state.stepId === 'ffn' && state.stageIndex === 2 && obj.userData.action?.value === 2))
       )
         return { type: 'inspect', value: obj.userData.inspectIndex }
@@ -935,7 +936,7 @@ const suggested = computed(() => {
 })
 const point = new T.Vector3()
 function placeHint() {
-  if (!hint.value || !embedding.value) return
+  if (!hint.value || !embedding.value || !suggested.value) return
   const object = root?.getObjectByName('row_' + suggested.value.position)
   hint.value.hidden = !object || !!flight
   if (!object || flight) return
@@ -983,7 +984,7 @@ defineExpose({ reset, prepare, pause, canInspect, activeIndex, inspect, status, 
         @lostpointercapture="up"
       >
         <button
-          v-if="embedding && !detailMode && status === 'ready'"
+          v-if="embedding && suggested && !detailMode && status === 'ready'"
           ref="hint"
           type="button"
           :class="state.vectorExpanded ? 'pick-hint compare-row' : 'open-vector'"
@@ -1021,8 +1022,15 @@ defineExpose({ reset, prepare, pause, canInspect, activeIndex, inspect, status, 
             :src="poster"
             alt="从底部的文字卡片到顶部的番茄鸡蛋面，五层教学模型预览"
           />
+          <div v-if="interaction.measured && state.stepId === 'input'" class="hy-keygrid hy-flat"
+            @pointerdown.stop @pointerup.stop>
+            <button v-for="t in interaction.stepItems.value" :key="t.itemId"
+              :aria-pressed="t.itemId === state.selectedItemId" @click="emit('pick', t.itemId)">
+              {{ t.text }}<small>{{ t.tokenId }}</small>
+            </button>
+          </div>
           <div
-            v-if="embedding && status !== 'loading'"
+            v-else-if="embedding && status !== 'loading'"
             class="flat-lookup"
             @pointerdown.stop
             @pointerup.stop

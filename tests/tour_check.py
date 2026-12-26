@@ -64,12 +64,13 @@ def run(browser):
         expect(page.locator('nav [aria-current]')).to_have_attribute('data-step',step)
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         if i==2:
-            expect(page.locator('.tour-example')).to_contain_text('109')
+            expect(page.locator('.tour-example')).to_contain_text('15450')
         if i==4:
-            expect(page.locator('.tour-sources b')).to_have_text(['40%','60%','0%','0%'])
+            expect(page.locator('.tour-sources b')).to_have_text(['3.75%','25.96%','未读','未读','70.29%'])
         if i==8:
-            for word in ['可以','做','一','碗','番茄','鸡蛋','面']:
-                page.clock.fast_forward(1500)
+            expect(page.locator('.tour-line')).to_contain_text('85.98%')
+            for word in ['鸡蛋','面','。']:
+                page.clock.fast_forward(3000)
                 page.clock.run_for(55)
                 expect(page.locator('.tour-example .chosen')).to_have_text(word)
         page.clock.fast_forward(13000)
@@ -81,7 +82,7 @@ def run(browser):
     click('.ruler button:nth-child(5)')
     expect(tour).to_have_attribute('data-playing','false')
     click('.tour-takeover')
-    expect(page.locator('.heat-row.current .weight')).to_have_text(['40%','60%','–','–'])
+    expect(page.locator('.hy-bars b')).to_have_text(['3.75%','25.96%','未读','未读','70.29%'])
     click('.home')
     open_tour()
     click('.ruler button:nth-child(9)')
@@ -89,11 +90,11 @@ def run(browser):
     page.clock.fast_forward(3250)
     page.clock.run_for(80)
     click('.tour-takeover')
-    expect(page.locator('.live-answer strong')).to_have_text('可以做')
-    expect(page.locator('.next-step')).to_be_disabled()
+    expect(page.locator('.live-answer strong')).to_contain_text('可以做一碗番茄鸡蛋')
+    expect(page.locator('.undo-word')).to_be_visible()
     click('.home')
     click('[data-step="output"]')
-    expect(page.locator('.live-answer mark')).to_have_count(0)
+    expect(page.locator('.hy-bars')).to_contain_text('85.98%')
     assert not errors,errors
     page.close()
     print('PASS ten cues, generated words, pause/replay, transfer to manual mode, and replay from start.')
