@@ -80,9 +80,9 @@ export function narration(session, inspectWeight = false, index = null) {
       const strongest = sources.reduce((a, b) => a.weight >= b.weight ? a : b)
       const part = sources[index] ?? (inspectWeight ? sources.find(s => s.selected) : strongest)
       return [
-        ['看范围', count ? '只读到「' + item.text + '」，后面 ' + count + ' 段还不能看。' : '这四段都已经读到了。点前面的词，试试遮住后文。'],
-        ['分权重', '读到「' + item.text + '」时，分给「' + part.name + '」这一段的注意力是 ' + part.label + '。'],
-        ['汇集', '各段的线索按份额合在一起。对话标记也占一份，右边列出了它的份额。'],
+        ['看范围', count ? session.reading.value.title + '，后面 ' + count + ' 段还不能看。' : '这四段都已经读到了。点前面的词，试试遮住后文。'],
+        ['分权重', session.reading.value.title + '时，分给「' + part.name + '」这一段的注意力是 ' + part.label + '。'],
+        ['汇集', '把读过的线索合在一起。问题前的“对话开始”和“你来提问”两张小纸条也分到了一份。'],
       ]
     }
     case 'ffn': {
@@ -91,7 +91,7 @@ export function narration(session, inspectWeight = false, index = null) {
         ['展开', '处理「' + item.text + '」这张数字卡，把 1024 个数搭配成 3584 个。画面里选取了前 6 个。'],
         ['门控', index == null ? '每个数都乘上自己的门控值，可以变大、变小，也可能变号。' :
           '看第 ' + (index + 1) + ' 个数，门控把 ' + session.formatVector(up[index]) + ' 变成了 ' + session.formatVector(gated[index]) + '。'],
-        ['投影', '把 3584 个数重新组合，得到 1024 个数。这里只放大看前 4 个。'],
+        ['投影', '数字卡又变回 1024 格。后面的层接着加工，下一步去看 AI 怎么猜词。'],
       ]
     }
     case 'output': {
@@ -99,9 +99,9 @@ export function narration(session, inspectWeight = false, index = null) {
       const candidate = next.candidates[index ?? 0]
       return [
         ['列候选', '根据提问和已有的回答，混元给整个词表算出概率。这里展示排在前三的词元。'],
-        ['比概率', '这一轮接上「' + candidate.text + '」的概率是 ' + candidate.label + '。其他词元的概率也算在总数里。'],
-        ['接回去', finished ? '最后选了「' + next.selected + '」。点撤回，换个词再试试。' :
-          '排第一的是「' + next.selected + '」。你也能选另外两块，看看下一轮有什么变化。'],
+        ['比概率', '这一轮接上「' + (candidate.name ?? candidate.text) + '」的概率是 ' + candidate.label + '。其他词元的概率也算在总数里。'],
+        ['接回去', finished ? '最后选了「' + (next.chosen?.name ?? next.selected) + '」。点撤回，换个词再试试。' :
+          '排第一的是「' + (next.chosen?.name ?? next.selected) + '」。你也能选另外两块，看看下一轮有什么变化。'],
       ]
     }
     default:

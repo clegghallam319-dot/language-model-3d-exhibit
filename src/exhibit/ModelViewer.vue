@@ -749,6 +749,7 @@ watch(
     state.stageIndex,
     state.generationIndex,
     state.reviewAnswer,
+    props.interaction.generation.value.text,
   ],
   ([id, selected, expanded, stage, index], [last, oldSelected, wasExpanded, oldStage, oldIndex]) => {
     const internal =

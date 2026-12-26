@@ -52,7 +52,7 @@ const scenes = [
     split: 100,
     seconds: 7,
     title: '把注意力分给谁？',
-    text: '想象你有 100 颗星星，分给不同的线索。哪段分得多，哪条线就更粗。',
+    text: 'AI 把注意力分给读过的线索。问题前还有两张提示卡，写着“对话开始”和“你来提问”。',
   },
   {
     id: 'attention',
@@ -60,7 +60,7 @@ const scenes = [
     split: 28,
     seconds: 6,
     title: '为什么少了两条线？',
-    text: '把书签往前移，只读到食材这里。后面的晚饭和提问还没读到，暂时分不到星星。',
+    text: '书签退到食材这里。后面的晚饭和提问还没读到，所以只剩两条线。',
   },
   {
     id: 'ffn',
@@ -229,7 +229,7 @@ defineExpose({ pause })
               >
                 <span>{{ s.name }}</span><b>{{ s.masked ? '未读' : s.label }}</b>
               </div>
-              <div><span>对话标记</span><b>{{ asPercent(session.selected.value.control) }}</b></div>
+              <div><span>开场提示</span><b>{{ asPercent(session.selected.value.control) }}</b></div>
             </div>
           </template>
           <template v-else-if="scene.id === 'ffn'"

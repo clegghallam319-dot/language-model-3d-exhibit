@@ -25,6 +25,12 @@ const first = sample.paths[1].choices[0]
 const second = first.next[0]
 export const exampleWords = [first, second, second.next[0]]
 
+// “。” and “。\n” are distinct vocabulary entries. Keep their probabilities separate.
+const marks = { '。': '句号', '。\n': '句号换行', '\n': '换行', '，': '逗号', '！': '叹号' }
+export function wordName(text) {
+  return marks[text] ?? text
+}
+
 export function asPercent(p) {
   if (p > 0.99995 && p < 1) return '>99.99%'
   if (p < 0.00005 && p > 0) return '<0.01%'
@@ -34,7 +40,7 @@ export function asPercent(p) {
 export function createMeasuredSession(firstStep = 'input') {
   const ui = reactive({
     stepId: firstStep, position: initialPosition, vectorExpanded: false, stageIndex: 0,
-    path: 1, selectedRanks: [], reviewAnswer: '',
+    path: 1, selectedRanks: [], reviewAnswer: '', readingStep: 0,
     get selectedItemId() {
       return this.stepId === 'output' ? 'prefix-' + this.path : tokens[this.position].itemId
     },
@@ -59,6 +65,17 @@ export function createMeasuredSession(firstStep = 'input') {
       }
     })
   })
+  const reading = computed(() => {
+    const current = attentionSources.value.find(part => part.selected)
+    return {
+      title: current.last === ui.position ? '读完「' + current.name + '」' : '读到「' + selected.value.text + '」',
+      target: segments[ui.readingStep],
+      // Compare only sentence segments. The two template markers have a separate row.
+      strongest: attentionSources.value.reduce((best, part) => part.fraction > best.fraction ? part : best),
+      first: current.first,
+      last: ui.position,
+    }
+  })
   const generation = computed(() => {
     const path = sample.paths[ui.path]
     let choices = path.choices
@@ -72,13 +89,15 @@ export function createMeasuredSession(firstStep = 'input') {
     // would imply a complete answer even for a truncated or unrelated prefix.
     const finished = history.length > 0 && !history.at(-1).next
     const candidates = choices.map(item => ({
-      text: item.text.replaceAll('\n', '↵'), weight: item.p * 100, label: asPercent(item.p),
+      text: item.text, name: wordName(item.text), weight: item.p * 100, label: asPercent(item.p),
     }))
     const marked = finished ? ui.selectedRanks.at(-1) : 0
     return {
       text: path.prefix + history.map(item => item.text).join(''),
       prefix: path.prefix, history, finished,
-      next: { candidates, selected: candidates[marked].text },
+      complete: finished && /[。！？]$/.test(history.at(-1).text.trimEnd()),
+      hasPeriod: history.length >= 2 && choices.some(c => c.text === '。'),
+      next: { candidates, selected: candidates[marked].text, chosen: candidates[marked] },
       remainder: Math.max(0, 1 - choices.reduce((sum, v) => sum + v.p, 0)),
     }
   })
@@ -88,6 +107,7 @@ export function createMeasuredSession(firstStep = 'input') {
     const segment = segments.find(part => part.itemId === id)
     if (i < 0 && !segment) return false
     ui.position = segment ? segment.last : i
+    if (ui.stepId === 'attention' && ui.position === segments[ui.readingStep]?.last) ui.readingStep++
     return true
   }
   function pick(value) {
@@ -112,10 +132,21 @@ export function createMeasuredSession(firstStep = 'input') {
     ui.path = index
     return true
   }
+  function finishSentence() {
+    if (!generation.value.finished || generation.value.complete) return
+    if (generation.value.hasPeriod) {
+      ui.selectedRanks.pop()
+      pick('。')
+    } else {
+      changePath(1)
+      for (const word of exampleWords) pick(word.text)
+    }
+  }
   function reset(review = false) {
     ui.reviewAnswer = review ? generation.value.text : ''
     ui.stepId = 'intro'
     ui.position = initialPosition
+    ui.readingStep = 0
     ui.vectorExpanded = false
     ui.stageIndex = 0
     changePath(1)
@@ -123,7 +154,10 @@ export function createMeasuredSession(firstStep = 'input') {
   function dispatch(type, value) {
     if (type === 'set-step') {
       if (ui.stepId === value) return
-      if (value === 'attention' && ui.stepId === 'intro') ui.position = tokens.length - 1
+      if (value === 'attention') {
+        ui.readingStep = 0
+        if (ui.stepId === 'intro') ui.position = tokens.length - 1
+      }
       ui.stepId = value
       if (value === 'embedding') ui.vectorExpanded = false
       if (value === 'ffn') ui.stageIndex = 0
@@ -138,6 +172,6 @@ export function createMeasuredSession(firstStep = 'input') {
     measured: true, lesson, sample, state: readonly(ui),
     formatVector: n => n !== 0 && Math.abs(n) < 0.000005 ? n.toExponential(1) : n.toFixed(5),
     stepItems: computed(() => tokens), selected, vector, transforms, attentionSources, generation,
-    dispatch, pick, select, changePath, reset,
+    dispatch, pick, select, changePath, reset, reading, finishSentence,
   }
 }

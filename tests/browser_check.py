@@ -141,7 +141,7 @@ def check_offline(browser):
     choices = LESSON['paths'][1]['choices']
     answer = LESSON['paths'][1]['prefix']
     for i in [0,0,0]:
-        expect(page.locator('.hy-bars button span')).to_have_text([c['text'].replace('\n', '↵') for c in choices])
+        expect(page.locator('.hy-bars button span')).to_have_text([{'。':'句号','。\n':'句号换行','，':'逗号'}.get(c['text'], c['text']) for c in choices])
         expect(page.locator('.hy-bars button b')).to_have_text([f"{c['p']*100:.2f}%" for c in choices])
         page.locator('.answer-options button').nth(i).click()
         answer += choices[i]['text']

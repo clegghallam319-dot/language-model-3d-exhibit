@@ -95,8 +95,7 @@
   .learning.hy .hy-panel h2 { font-size:1.15em }
 }
 @media(max-height:620px) and (orientation:portrait) {
-  /* The question is repeated verbatim on the last step. Keep the answer,
-     model, controls and percentages visible together on very short screens. */
+  /* On short screens the full prompt is still available in the source dialog. */
   .learning.hy[data-experiment=output] .sentence { display:none }
 }
 @media(max-width:365px) and (orientation:portrait) {
@@ -232,4 +231,92 @@
 @media (max-height:350px) and (orientation:landscape) {
   .learning.hy:has(#story-slot.showing) .hy-panel > p:first-of-type { display:none }
   .learning.hy .hy-panel > .hy-note { display:none }
+}
+
+/* Measured values stay readable even when they have no 3D close-up. */
+.hy .hy-panel .hy-row:disabled { opacity:1; cursor:default }
+.hy .hy-panel .hy-row.unread, .hy .hy-panel .hy-row.unread b { color:#697994 }
+.hy .hy-panel .hy-row.peak-share { color:#b72420; background:#fff1ed }
+.hy .hy-panel .peak-share b { color:#c8251a; font-weight:850 }
+.hy .peak-share .hy-track i { background:#e44232 }
+.hy .hy-row.opening-card { margin-top:.3em }
+.hy .hy-panel .hy-rest { color:#536781 }
+.hy .hy-panel .hy-rest b { color:#536781 }
+.hy .hy-panel .hy-rest i { background:#8599b7 }
+.hy .reading-stops .suggested-step, .hy .next-ready, .hy .finish-sentence {
+  position:relative;
+  outline:2px solid #ff8137;
+  outline-offset:1px;
+}
+.hy .reading-stops .suggested-step:not([aria-pressed="true"]) { color:#aa3514; background:#fff6ea; border-color:#fff6ea }
+.hy .reading-stops .suggested-step::before, .hy .next-ready::before {
+  content:""; border:solid #ed591b; border-width:0 .2em .2em 0;
+  position:absolute; width:.57em; height:.57em; left:calc(50% - .35em);
+  top:-1.11em; transform:rotate(45deg); pointer-events:none;
+  filter:drop-shadow(0 0 2px white);
+}
+@media(prefers-reduced-motion:no-preference) {
+  .hy .reading-stops .suggested-step::before, .hy .next-ready::before {
+    animation:show-next .85s ease-in-out 4;
+  }
+  @keyframes show-next { 50% { transform:translateY(-.35em) rotate(45deg) } }
+}
+.finish-actions { display:flex; gap:.7em; padding-top:.35em }
+.finish-actions button { flex:1; min-width:0; border-radius:10px; font-weight:700 }
+.hy .finish-sentence { background:#fff5e9; color:#a7330d }
+.chosen-path { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1em }
+.chosen-path > div {
+  display:grid; gap:.32em; place-items:center; align-content:center; padding:.7em .18em;
+  border-radius:12px; background:#eff5ff; text-align:center; position:relative; color:#364f75;
+}
+.chosen-path > div + div::before { content:'→'; color:#3971ca; position:absolute; left:-1em; font-weight:800 }
+.chosen-path strong { color:#113d80; font-size:1.14em; font-weight:800; overflow-wrap:anywhere }
+.chosen-path > div:last-child { background:#e4f8f0 }
+.chosen-path > div:last-child :is(strong,b) { color:#086551 }
+@media(max-width:760px) {
+  .chosen-path > div { padding:.33em .12em; gap:.1em; font-size:.94em }
+  .chosen-path strong { font-size:1em }
+  .hy .next-ready::before { display:none }
+  .hy .hy-row.opening-card { margin-top:.1em }
+}
+@media(max-height:740px) and (orientation:portrait), (max-height:450px) and (orientation:landscape) {
+  .hy .hy-panel .hy-row.opening-card { margin-top:0 }
+  .hy .hy-panel .hy-note { line-height:1.3 }
+  .hy .finish-actions button { font-size:.9em; padding:.1em .22em; min-height:2.2em }
+  .hy .hy-panel .chosen-path { gap:.9em }
+}
+
+.hy .sentence button.read-part:not(.lit):not(:hover) {
+  background:#cfe4ff;
+  color:#1148af;
+  box-shadow:inset 0 -2px #5198ff;
+}
+.hy .hy-panel .word-leader b { color:#be491b }
+.hy .word-leader .hy-track i { background:#f18141 }
+
+/* Point toward the current readout in both the two-column and stacked layouts. */
+.play-prompt .cue-action + .cue-result { margin-inline-start:.32em }
+.play-prompt .cue-direction { color:#08715b; white-space:nowrap; font-weight:800 }
+.play-prompt .cue-below { display:none }
+.learning .hy-panel .orange-key { color:#ba450d }
+.learning.hy[data-experiment=attention] .hy-panel {
+  gap:clamp(7px,1.55vh,18px);
+  padding-block:clamp(14px,2.4vh,28px);
+}
+@media (max-width:1024px) and (orientation:portrait) {
+  .play-prompt .cue-right { display:none }
+  .play-prompt .cue-below { display:inline }
+}
+@media (max-width:1024px), (max-height:680px) {
+  .learning.hy[data-experiment=attention] .hy-panel { gap:.28em; padding-block:.42em }
+  .learning .play-prompt p { line-height:1.35 }
+}
+@media (max-height:600px) {
+  .learning.hy[data-experiment=attention] .hy-panel { gap:1px; padding-block:3px }
+}
+.hy .answer-rule { display:flex; align-items:center; justify-content:center; gap:.5em; font-weight:600 }
+.hy .answer-rule b { flex:none; font-weight:800; color:#1053bf; background:#edf4ff; padding:.12em .45em; border-radius:6px }
+@media(max-width:650px) {
+  .hy .answer-rule { gap:.25em; font-size:.94em }
+  .hy .answer-rule b { padding-inline:.2em }
 }

@@ -87,7 +87,44 @@ test('三个续写开头的前三项沿用全词表概率，81 条选词路径�
   assert.equal(leaves, 81)
 })
 
-test('两种指定开头均按实际排名连续取第一项，输出以句号结束', () => {
+test('四段指引按实际点选推进，跳段和重复点不会越级', () => {
+  const s = createMeasuredSession('attention')
+  s.pick('segment-3')
+  assert.equal(s.state.readingStep, 0)
+  for (const [i, part] of s.lesson.attention.segments.entries()) {
+    assert.equal(s.reading.value.target, part)
+    s.pick(part.itemId)
+    s.pick(part.itemId)
+    assert.equal(s.state.readingStep, i + 1)
+    assert.equal(s.attentionSources.value.filter(a => !a.masked).length, i + 1)
+  }
+  assert.equal(s.reading.value.target, undefined)
+  s.dispatch('set-step', 'ffn')
+  s.dispatch('set-step', 'attention')
+  assert.equal(s.state.readingStep, 0)
+})
+
+test('手选逗号后可改选同轮句号，保留实测概率和前两步', () => {
+  const s = createMeasuredSession('output')
+  for (const path of [1, 2]) {
+    s.changePath(path)
+    s.pick('鸡蛋')
+    s.pick('面')
+    const before = s.generation.value
+    assert.deepEqual(before.next.candidates.map(c => c.text), ['。', '。\n', '，'])
+    assert.deepEqual(before.next.candidates.map(c => c.name), ['句号', '句号换行', '逗号'])
+    s.pick('，')
+    assert.equal(s.generation.value.complete, false)
+    s.finishSentence()
+    assert.equal(s.generation.value.complete, true)
+    assert.equal(s.generation.value.text, before.text + '。')
+    assert.equal(asPercent(s.generation.value.history[2].p), path === 1 ? '36.44%' : '24.31%')
+    s.dispatch('step-back')
+    assert.deepEqual(s.generation.value, before)
+  }
+})
+
+test('两种指定开头均按实际排名连续取第一项，句号和句号换行可分别选择', () => {
   const s = createMeasuredSession('output')
   assert.equal(s.sample.answerInstruction, '请用一句话回答，只推荐一种，不要解释。')
   assert.deepEqual(s.sample.instructionIds, [63914, 38359, 7361, 270, 1537, 8812, 2259, 270, 4426, 6465, 292])
@@ -100,6 +137,10 @@ test('两种指定开头均按实际排名连续取第一项，输出以句号�
       assert.equal(s.pick(top.text), true)
     }
     assert.equal(s.generation.value.text, s.sample.paths[path].prefix + '鸡蛋面。')
-    assert.equal(s.generation.value.finished, true)
+    assert.ok(s.generation.value.complete)
+    s.dispatch('step-back')
+    assert.ok(s.pick('。\n'))
+    assert.ok(s.generation.value.complete)
+    assert.equal(s.generation.value.next.chosen.label, path === 1 ? '27.23%' : '16.52%')
   }
 })

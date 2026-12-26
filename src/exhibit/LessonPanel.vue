@@ -1,9 +1,9 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { asPercent } from '../hunyuan/session.js'
+import { asPercent, wordName } from '../hunyuan/session.js'
 import Icon from './Icon.vue'
 
-const props = defineProps({ session: Object, chapter: Number, focused: Number, canInspect: Boolean })
+const props = defineProps({ session: Object, chapter: Number, focused: Number, canInspect: Boolean, inDetail: Boolean })
 const emit = defineEmits(['inspect', 'pause'])
 const session = props.session
 const { sample, state, stepItems, selected, attentionSources, generation, transforms, dispatch } = session
@@ -20,15 +20,28 @@ watch(() => props.chapter, () => {
 })
 const stages = ['输入', '展开', '门控', '投影']
 const stageCopy = [
-  '刚读到的线索也写进了这张数字卡。现在，卡上有 1024 个数。',
+  'AI 把读到的线索写进数字卡。卡上有 1024 个数，先看前 4 个。',
   '就像用同一篮食材试做许多道菜，模型把 1024 个数搭配成 3584 个数。',
   '每个数都有个旋钮，能调大、调小，还能改变正负。',
-  '把 3584 个数重新搭配，装回 1024 格的卡片，交给下一层。',
+  '把 3584 个数重新搭配，装回 1024 格。后面的层再加工这些数字，最后用它们猜下一个词。',
 ]
 const readouts = computed(() => [
   ...attentionSources.value.map(part => ({ ...part, label: part.name })),
-  { label: '对话标记', fraction: selected.value.control },
+  { label: '开场提示', fraction: selected.value.control },
 ])
+const peak = parts => parts.reduce((best, part) => part.fraction > best.fraction ? part : best)
+const highest = computed(() => peak(readouts.value))
+const visibleCount = computed(() => attentionSources.value.filter(part => !part.masked).length)
+const strongestWords = computed(() => session.reading.value.strongest)
+const summary = computed(() => {
+  const g = generation.value
+  if (g.complete && g.next.selected === '。' && g.next.candidates[0].text === '。')
+    return '接上“' + g.history[1].text + '”后，句号排到了第一。你选了它，这句话就说完啦！'
+  if (g.complete && g.next.selected === '。\n') return '你选了句号换行。句子说完了，下一句话会从新的一行开始。'
+  if (g.complete) return '你选了句号，这句话说完啦！排第一的词也可以不选。'
+  if (g.next.selected === '，') return '逗号让句子停一停，后面还可以接着说。这次只演示三步，想说完可以换成句号。'
+  return '每接一块，AI 就会根据新句子再猜下一块。这次只试了三步，话还没说完。'
+})
 const fmt = session.formatVector
 const selectedVector = computed(() => props.chapter === 1 ? selected.value.embedding : transforms.value[state.stageIndex])
 const largest = computed(() => Math.max(...selectedVector.value.map(Math.abs), ...(pinned.value?.embedding ?? []).map(Math.abs), Number.EPSILON))
@@ -54,6 +67,7 @@ const ids = ['分词', '查向量', '看前文', '加工数字', '选词']
     </template>
     <template v-else-if="chapter === 1 || chapter === 3">
       <h2 v-if="chapter === 1">「{{ selected.text }}」的<em>数字卡</em></h2>
+      <h2 v-else-if="state.stageIndex === 3">投影完成，<em>数字卡装好了</em></h2>
       <h2 v-else>「{{ selected.text }}」的数字怎样变化？</h2>
       <p v-if="chapter === 1">用学号 <b>{{ selected.id }}</b> 找到一张卡。卡上 1024 个数合起来，叫作<b>向量</b>。</p>
       <p v-else>{{ stageCopy[state.stageIndex] }}</p>
@@ -81,31 +95,45 @@ const ids = ['分词', '查向量', '看前文', '加工数字', '选词']
       </template>
     </template>
     <template v-else-if="chapter === 2">
-      <h2>读到「{{ selected.text }}」时</h2>
-      <p>注意力就像一束<b>手电筒的光</b>。照得越亮，参考得越多。还没读到的地方暂时照不到。</p>
+      <h2>{{ session.reading.value.title }}，AI 在看哪里？</h2>
+      <p>亮起 <b>{{ visibleCount }} 条线</b>，<b class="orange-key">橙条</b>标出问句里最受关注的一段。</p>
       <div class="hy-bars">
         <button class="hy-row" v-for="(part,i) in readouts" :key="part.label"
-          :class="{unread:part.masked, inspecting: focused === i}" :aria-pressed="focused === i" :disabled="!canInspect || !part.itemId || part.masked" @click="emit('inspect', i)">
+          :class="{unread:part.masked, inspecting: focused === i, 'peak-share': part === highest,
+            'word-leader': part.itemId === strongestWords.itemId, 'opening-card': !part.itemId}" :aria-pressed="focused === i" :disabled="!canInspect || !part.itemId || part.masked" @click="emit('inspect', i)">
           <span>{{ part.label }}</span>
           <div class="hy-track"><i :style="{width:part.fraction*100+'%'}" /></div>
           <b>{{ part.masked ? '未读' : asPercent(part.fraction) }}</b>
         </button>
       </div>
-      <p class="hy-note">对话标记像小标签，告诉 AI 现在轮到谁说话。</p>
+      <p class="hy-note">问句前还有两张<b>开场提示</b>卡，写着“对话开始”和“用户提问”。AI 也会看它们。</p>
+    </template>
+    <template v-else-if="generation.finished && !inDetail">
+      <h2>{{ generation.complete ? '一句话是这样接出来的' : '三步走完，话还没说完' }}</h2>
+      <p>{{ summary }}</p>
+      <div class="chosen-path" aria-label="每次选中的词和当时的概率">
+        <div v-for="(item,i) in generation.history" :key="i">
+          <span>第 {{ i + 1 }} 次</span>
+          <strong>{{ wordName(item.text) }}</strong>
+          <b>{{ asPercent(item.p) }}</b>
+        </div>
+      </div>
+      <p class="hy-note">AI <b>一次只接一块</b>。每接一块，它就读一遍新句子，再猜下一块。</p>
     </template>
     <template v-else>
-      <h2>{{ generation.finished ? '你接了三个词元！' : '词语接龙，谁最有可能出场？' }}</h2>
-      <p v-if="generation.finished">最后接上的是<b>「{{ generation.next.selected }}」</b>。换一个开头，结果还一样吗？</p>
-      <p v-else><b>蓝条越长</b>，接上的机会越大。{{ canInspect ? "点蓝条看特写，点模型下的词接龙。" : "点一个词接着说。" }}</p>
+      <h2>{{ generation.finished ? '最后一轮，看看其他选择' : generation.hasPeriod ? '还想接着说，还是说完了？' : '下一个词，谁最有机会？' }}</h2>
+      <p v-if="generation.hasPeriod && generation.next.candidates.some(c => c.text === '。\n')"><b>句号</b>让一句话结束。<b>句号换行</b>还会另起一行。AI 把它们当作两块不同的积木。</p>
+      <p v-else-if="generation.hasPeriod">想结束这句话，就选<b>句号</b>。选别的词，还能接着说。</p>
+      <p v-else><b>红色</b>是最有机会接上的词。{{ canInspect ? '点数字看特写，点模型下的词接龙。' : '点一个词接着说。' }}</p>
       <div class="hy-bars">
-        <button class="hy-row" v-for="(item,i) in generation.next.candidates" :key="item.text" :class="{ inspecting: focused === i }"
+        <button class="hy-row" v-for="(item,i) in generation.next.candidates" :key="item.text" :class="{ inspecting: focused === i, 'peak-share': i === 0 }"
           :disabled="generation.finished && !canInspect" :aria-pressed="focused === i"
           @click="canInspect ? emit('inspect', i) : session.pick(item.text)">
-          <span>{{ item.text }}</span>
+          <span>{{ item.name }}</span>
           <div class="hy-track"><i :style="{width:item.weight+'%'}" /></div>
           <b>{{ item.label }}</b>
         </button>
-        <div class="hy-row hy-rest"><span>其他</span>
+        <div class="hy-row hy-rest"><span>其余合计</span>
           <div class="hy-track"><i :style="{width:generation.remainder*100+'%'}" /></div>
           <b>{{ asPercent(generation.remainder) }}</b>
         </div>

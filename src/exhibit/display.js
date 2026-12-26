@@ -413,7 +413,7 @@ export function assemble(root, session, interactiveLabels = false) {
     }
     if (focus) {
       const badge = annotate(
-        label(overlay, '读到「' + session.selected.value.text + '」', 0, 2.16, -0.6, 2.73, 0.43, {
+        label(overlay, session.reading.value.title, 0, 2.16, -0.6, 2.73, 0.43, {
           ink: '#113e81',
           border: '#98c6fb',
         }),
@@ -554,6 +554,7 @@ export function assemble(root, session, interactiveLabels = false) {
       if (!hasChoices) continue
       const candidate = frame.candidates[i]
       const chosen = candidate.text === frame.selected
+      const caption = candidate.name ?? candidate.text
       let h = Math.max(0.008, candidate.weight * 0.025)
       const bar = node('bar_' + i)
       bar.scale.y = h / 0.63
@@ -563,7 +564,7 @@ export function assemble(root, session, interactiveLabels = false) {
 
       const overlay = dynamic(pad)
       const title = annotate(
-        label(overlay, candidate.text, 0, h + 0.48, 0, 1.25, 0.71, {
+        label(overlay, caption, 0, h + 0.48, 0, 1.25, 0.71, {
           small: candidate.label ?? percent(candidate),
           live: true,
           background: chosen ? '#1454ed' : '#fff',

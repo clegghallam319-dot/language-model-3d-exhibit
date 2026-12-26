@@ -258,7 +258,7 @@ export function createDirector(scene, root, session) {
           const at = world(port, 0, 0.3, 0)
           return close(
             'weight',
-            (index != null ? '来源权重' : inspectWeight ? '当前权重' : '最大权重') +
+            (index != null ? '来源权重' : inspectWeight ? '当前权重' : '句中最高') +
               ' · ' +
               chosen.label,
             at,
@@ -406,7 +406,7 @@ export function createDirector(scene, root, session) {
           )
         return close(
           'next',
-          (session.generation.value.finished ? '已接上「' : '最可能是「') + frame.selected + '」',
+          (session.generation.value.finished ? '已接上「' : '最可能是「') + (frame.chosen?.name ?? frame.selected) + '」',
           lid,
           'plinth',
           lid.clone().add(vec(0.692, 0, 0.41)),

@@ -53,10 +53,19 @@ def run(browser, width, height, folder=None):
                 loc('.network-stops button').nth(2).click()
             view(f'{mode}-{step}')
             if step == 'attention':
-                loc('.reading-stops button').nth(1).click()
-                expect(loc('.play-prompt')).to_contain_text('回来了吗')
-                loc('.reading-stops button').last.click()
-                expect(loc('.play-prompt')).to_contain_text('番茄、鸡蛋和面条')
+                for i, hint in enumerate(['家里有','番茄、鸡蛋和面条','晚饭','可以做什么？']):
+                    expect(loc('.play-prompt')).to_contain_text(hint)
+                    expect(loc('.suggested-step')).to_have_count(1)
+                    loc('.reading-stops button').nth(i).click()
+                    expect(loc('.hy-row.unread')).to_have_count(3-i)
+                    expect(loc('.peak-share')).to_contain_text('开场提示')
+                    assert loc('.word-leader b').inner_text() in loc('.cue-result').inner_text()
+                    assert loc('.cue-direction').inner_text() == ('看下方' if width <= 1024 and height >= width else '看右边')
+                expect(loc('.play-prompt')).to_contain_text('读完啦')
+                expect(loc('.cue-result')).to_contain_text('提问')
+                expect(loc('.cue-result')).to_contain_text('17.39%')
+                view(f'{mode}-reading-complete')
+                expect(loc('.suggested-step')).to_have_count(0)
             if step == 'input':
                 expect(loc('.cue-lead b')).to_have_text('找一找')
                 expect(loc('.identity, .hy-id')).to_contain_text('37508')

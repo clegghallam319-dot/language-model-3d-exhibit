@@ -11,7 +11,7 @@ import './hunyuan/measured.css'
 
 // The overview, tour, model and readouts share a single offline inference trace.
 const session = createMeasuredSession('intro')
-const { sample, state, stepItems, selected, attentionSources, generation, dispatch } = session
+const { sample, state, stepItems, selected, attentionSources, generation, dispatch, reading } = session
 const names = ['词元输入', '词元嵌入', '注意力机制', '前馈网络', '输出预测']
 const chapter = computed(() => steps.findIndex(s => s.id === state.stepId))
 const overview = computed(() => state.stepId === 'intro')
@@ -33,6 +33,8 @@ const stages = ['输入', '展开', '门控', '投影']
 const inputs = ['自由回答', '一碗番茄', '一道番茄']
 const example = sample.paths[1]
 const exampleAnswer = example.prefix + exampleWords.map(item => item.text).join('')
+const atProjection = computed(() => chapter.value === 3 && state.stageIndex === 3)
+const nudge = computed(() => !inDetail.value && (atProjection.value || (chapter.value === 2 && state.readingStep === 4)))
 
 function startTour() {
   session.reset()
@@ -225,16 +227,15 @@ onBeforeUnmount(() => {
           <Icon :name="inDetail ? 'shrink' : 'box'" />{{ inDetail ? '退出特写' : '拆解特写' }}
         </button>
       </header>
-      <PlayPrompt v-if="!inDetail" measured :step="state.stepId" :selected="selected.text" :token-id="selected.id" :expanded="state.vectorExpanded"
+      <PlayPrompt v-if="!inDetail" :step="state.stepId" :selected="selected.text" :token-id="selected.id" :expanded="state.vectorExpanded"
         :comparison="viewer?.embeddingGuide"
-        :stage="state.stageIndex" :done="generation.finished" :has-words="!!state.generationIndex"
-        :food-selected="chapter === 2 && attentionSources[1].selected" />
-      <div class="sentence" role="group" aria-label="点选问题中的词元">
+        :stage="state.stageIndex" :generation="generation" :reading-step="state.readingStep" :strongest="reading.strongest" />
+      <div class="sentence" role="group" :aria-label="chapter === 4 ? '混元收到的回答要求' : '点选问题中的词元'">
         <template v-if="chapter !== 4">
           <button v-for="t in stepItems" :key="t.id" :aria-pressed="t.id === selected.id"
-            :class="{ lit: t.id === selected.id }" @click="session.select(t.itemId)">{{ t.text }}</button>
+            :class="{ lit: t.id === selected.id, 'read-part': chapter === 2 && t.position >= reading.first && t.position < reading.last }" @click="session.select(t.itemId)">{{ t.text }}</button>
         </template>
-        <span v-else>{{ sample.question }}</span>
+        <span v-else class="answer-rule"><b>回答要求</b>{{ sample.answerInstruction }}</span>
       </div>
       <section class="lab">
         <template v-if="chapter === 4">
@@ -243,7 +244,7 @@ onBeforeUnmount(() => {
               @click="session.changePath(i)">{{ name }}</button>
           </div>
           <output class="live-answer" aria-live="polite">
-            <span>{{ generation.finished ? '续写片段' : '已有回答' }}</span>
+            <span>{{ generation.complete ? '接好的句子' : generation.finished ? '接了三块' : generation.hasPeriod ? '等你收尾' : '已有回答' }}</span>
             <strong>{{ generation.text }}
               <mark v-if="!generation.finished">…</mark>
             </strong>
@@ -253,22 +254,29 @@ onBeforeUnmount(() => {
         </template>
         <div id="detail-slot" class="model-slot"></div>
         <div v-if="chapter === 2" class="reading-stops" role="group" aria-label="选择读到哪一段">
-          <button v-for="part in attentionSources" :key="part.itemId" :data-source-id="part.itemId" :data-masked="part.masked" :aria-pressed="part.selected"
-            @click="session.pick(part.itemId)">{{ part.text }}</button>
+          <button v-for="part in attentionSources" :key="part.itemId"
+            :class="{ 'suggested-step': !inDetail && reading.target?.itemId === part.itemId }" :data-source-id="part.itemId" :data-masked="part.masked" :aria-pressed="part.selected"
+            @click="session.pick(part.itemId)">{{ part.text.replace(/，$/, '') }}</button>
         </div>
         <div v-if="chapter === 3" class="reading-stops network-stops" role="group" aria-label="选择前馈阶段">
-          <button v-for="(name,i) in stages" :key="i" :data-stage="i" :aria-pressed="state.stageIndex === i"
+          <button v-for="(name,i) in stages" :key="i" :class="{ 'suggested-step': !inDetail && i === state.stageIndex + 1 }" :data-stage="i" :aria-pressed="state.stageIndex === i"
             @click="session.pick(i)">{{ i + 1 }} · {{ name }}</button>
         </div>
         <div v-if="chapter === 4 && !generation.finished" class="reading-stops answer-options">
-          <button v-for="item in generation.next.candidates" :key="item.text" @click="session.pick(item.text)">
-            接「{{ item.text }}」
+          <button v-for="item in generation.next.candidates" :key="item.text"
+            :class="{ 'suggested-step': !inDetail && generation.hasPeriod && item.text === '。' }" @click="session.pick(item.text)">
+            {{ item.text === '。' ? '句号「。」' : item.text === '，' ? '逗号「，」' : item.name !== item.text ? item.name : '接「' + item.text + '」' }}
           </button>
         </div>
-        <button v-else-if="chapter === 4" class="hy-restart" @click="session.changePath(state.path)">从这个开头重选</button>
+        <div v-else-if="chapter === 4" class="finish-actions">
+          <button v-if="!generation.complete" class="finish-sentence" @click="session.finishSentence()">
+            {{ generation.hasPeriod ? '换成句号「。」' : '看完整例句' }}
+          </button>
+          <button class="hy-restart" @click="session.changePath(state.path)">从这个开头重选</button>
+        </div>
       </section>
 
-      <LessonPanel :session="session" :chapter="chapter" :focused="inDetail ? viewer.activeIndex : null"
+      <LessonPanel :in-detail="inDetail" :session="session" :chapter="chapter" :focused="inDetail ? viewer.activeIndex : null"
         :can-inspect="!!viewer?.canInspect" @inspect="viewer.inspect($event)" @pause="viewer.pause()" />
       <div id="story-slot" :class="{ showing: inDetail }"></div>
       <div class="pager">
@@ -276,9 +284,9 @@ onBeforeUnmount(() => {
           <Icon name="back" />{{ names[chapter-1] ?? '模型总览' }}
         </button>
         <div class="page-dots" aria-hidden="true"><i v-for="(_,i) in steps" :key="i" :class="{active:i===chapter}" /></div>
-        <button class="next-step" :disabled="chapter === 1 && !state.vectorExpanded"
+        <button class="next-step" :class="{ 'next-ready': nudge }" :disabled="chapter === 1 && !state.vectorExpanded"
           @click="navigate(steps[chapter+1]?.id ?? 'intro', chapter === 4 && generation.finished)">
-          {{ chapter === 4 ? (generation.finished ? '回看全程' : '回到总览') : '下一步 · ' + names[chapter+1] }}<Icon name="arrow" />
+          {{ chapter === 4 ? (generation.finished ? '回看全程' : '回到总览') : (atProjection ? '进入' : '下一步 · ') + names[chapter+1] }}<Icon name="arrow" />
         </button>
       </div>
     </main>
